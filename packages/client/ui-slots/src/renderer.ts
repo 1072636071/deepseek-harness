@@ -171,11 +171,11 @@ export interface SlotRendererHost {
    */
   entriesOfSlot(key: string): readonly StoredEntry[]
   /**
-   * Report an entry boundary crash. With `info.abdicate` (shadowing kinds)
-   * the entry retires from its cell for the current root roster epoch, so the
-   * next survivor renders; an epoch advance retires the record and the entry
-   * participates again. Chain crashes report without abdicating. The
-   * registration stays on the ledger either way.
+   * Report an entry boundary crash. With `info.abdicate` (single, keyed, and
+   * list) the entry retires from its cell for the current root roster epoch,
+   * so the next survivor renders; an epoch advance retires the record and the
+   * entry participates again. Chain and hoc crashes report without abdicating.
+   * The registration stays on the ledger either way.
    * @param key - slot key the entry rendered under.
    * @param entry - the crashed entry.
    * @param error - the crash cause.

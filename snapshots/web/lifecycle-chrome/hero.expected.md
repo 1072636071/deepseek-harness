@@ -2,6 +2,9 @@
 - button "Collapse sidebar"
 - button "New session": New Session
 - navigation "Global panels":
+  - button "Plugins"
+  - button "Automation tasks"
+  - button "Unpin Automation tasks from sidebar"
   - button "More"
 - text: Workspaces
 - button "Search sessions"
@@ -16,11 +19,7 @@
   - button "Open right sidebar"
 - text: Into the Unknown Preview
 - button "Choose workspace": workspace
-- group "Choose the agent preset for your new task":
-  - button "Standard mode" [pressed]
-  - button "PTC mode"
-  - button "Minimal mode"
-  - button "Creator mode"
+- button "Standard mode"
 - textbox "Describe what you want to build, / commands, @ files or sessions":
   - paragraph
 - button "Add files or run commands"

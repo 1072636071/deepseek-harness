@@ -4,12 +4,12 @@
  * Renders nothing until a provider reports both pressure and a route
  * capacity. */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 // Type-only: the `contextPressure` / `contextBreakdown` projection key merges.
 import type {} from '@deepseek-ai/dsh-token-meter/client'
-import { Tooltip, useAnchoredPosition, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ComposerBarProps } from '../contract/slots.ts'
 import { contextOccupancy } from '../context-occupancy.ts'
 import css from './ContextMeter.module.css'
@@ -63,14 +63,7 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
   const context = contextOccupancy(pressure)
   const available = context !== null
   const visible = pinned || hovered
-  const position = useAnchoredPosition({
-    open: visible && available,
-    anchorRef: rootRef,
-    panelRef,
-    side: 'top',
-    gap: 8,
-    margin: 12,
-  })
+  const anchorName = `--dsh-context-${useId().replaceAll(':', '')}`
   // Outside clicks drop the pin; the hover preview needs no dismissal because
   // leaving the pointer region already closes it.
   useDismissOnOutsidePointer(rootRef, visible && available, setPinned, panelRef)
@@ -120,6 +113,7 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
   return (
     <span
       ref={rootRef}
+      style={{ anchorName }}
       className={css.root}
       onMouseEnter={() => { setHovered(true) }}
       onMouseLeave={() => { setHovered(false) }}
@@ -151,7 +145,7 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
         <div
           ref={panelRef}
           className={css.panel}
-          style={position ?? { visibility: 'hidden', left: 0, top: 0 }}
+          style={{ positionAnchor: anchorName }}
           role="dialog"
           aria-label={t('context.used')}
           // The panel is portaled, so hovering it must keep the preview alive

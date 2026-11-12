@@ -188,9 +188,11 @@ function pinPanels(view: RenderResult, labels: readonly string[], moreLabel = 'M
   fireEvent.click(within(view.getByRole('menu')).getByRole('menuitem', { name: 'Dismiss' }))
 }
 
-/** Accessible names of the navigation's rows, in render order. */
+/** Accessible names of the navigation's rows, in render order, without each row's pin toggle. */
 function rowNames(navigation: HTMLElement): (string | null)[] {
-  return within(navigation).getAllByRole('button').map(row => row.getAttribute('aria-label'))
+  return within(navigation).getAllByRole('button')
+    .map(row => row.getAttribute('aria-label'))
+    .filter(label => !label?.startsWith('Unpin '))
 }
 
 describe('sidebar global panels', () => {
@@ -408,19 +410,31 @@ describe('sidebar launcher pins', () => {
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
     pinPanels(view, ['Beta panel'])
     expect(rowNames(navigation)).toEqual(['Beta panel', 'More'])
+    // The row's own pin toggle leaves with More; every panel then shows again.
     await probe.dispose()
-    await waitFor(() => { expect(rowNames(navigation)).toEqual(['Beta panel']) })
+    await waitFor(() => { expect(rowNames(navigation)).toEqual(['Beta panel', 'Alpha panel']) })
   })
 
-  it('shows More only while the actions list has registrations', async () => {
+  it('shows More and pinned rows only while the actions list has registrations', async () => {
     const { runtime, locale, view } = await bench()
     const probe = await mountProbeActions(runtime)
     expect(view.queryByRole('navigation')).toBeNull()
     await mountPanels(runtime, locale)
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
     expect(rowNames(navigation)).toEqual(['More'])
+    pinPanels(view, ['Beta panel'])
+    expect(within(navigation).getAllByRole('button').map(row => row.getAttribute('aria-label')))
+      .toEqual(['Beta panel', 'Unpin Beta panel from sidebar', 'More'])
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Unpin Beta panel from sidebar' }))
+    expect(within(navigation).queryByRole('button', { name: 'Beta panel' })).toBeNull()
+    expect(document.activeElement).toBe(within(navigation).getByRole('button', { name: 'More' }))
+    // Without a More occupant nothing could pin a panel, so every row shows again.
     await probe.dispose()
-    await waitFor(() => { expect(view.queryByRole('navigation')).toBeNull() })
+    await waitFor(() => { expect(within(navigation).queryByRole('button', { name: 'More' })).toBeNull() })
+    expect(within(navigation).getAllByRole('button').map(row => row.getAttribute('aria-label'))).toEqual(['Beta panel', 'Alpha panel'])
+    await mountProbeActions(runtime)
+    await waitFor(() => { expect(within(navigation).queryByRole('button', { name: 'Alpha panel' })).toBeNull() })
+    expect(within(navigation).getByRole('button', { name: 'More' })).toBeTruthy()
   })
 
   it.each([false, true])('opens, pins, and dismisses through the More menu with collapsed=%s', async (collapsed) => {
@@ -453,6 +467,15 @@ describe('sidebar launcher pins', () => {
     const alphaRow = await within(navigation).findByRole('button', { name: 'Alpha panel' })
     expect(alphaRow.getAttribute('aria-current')).toBeNull()
     expect(localStorage.getItem('dsh.slot.manual-order.sidebar.panellist.v1')).toBeNull()
+    // Re-pinning keeps each row in panel order: the pin list only decides membership.
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Pin Beta panel' }))
+    await within(navigation).findByRole('button', { name: 'Beta panel' })
+    expect(rowNames(navigation)).toEqual(['Beta panel', 'Alpha panel', 'More'])
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Beta panel' }))
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Pin Beta panel' }))
+    await waitFor(() => {
+      expect(rowNames(navigation)).toEqual(['Beta panel', 'Alpha panel', 'More'])
+    })
     fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Alpha panel' }))
     await waitFor(() => { expect(within(navigation).queryByRole('button', { name: 'Alpha panel' })).toBeNull() })
     expect(view.getByRole('heading', { name: 'Beta content' })).toBeTruthy()

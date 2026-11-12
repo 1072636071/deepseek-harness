@@ -2,15 +2,16 @@
 /** The plugin fills each region's More menu with the discovery and Creator actions. */
 import type { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { makeTranslate, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { Menu } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client'
 import { EntryMenuContent } from '../src/client/EntryMenuContent.tsx'
-import { en, zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { apply, inject } from '../src/client/index.ts'
 
 type Seats = 'sidebar.panellist.actions' | 'conversation.session.header.views.actions' | 'sidebar.right.tab.guide.actions'
@@ -35,17 +36,17 @@ function content(overrides: Partial<ContentProps> = {}) {
     region: 'sidebar', t: makeTranslate(en),
     usePluginNavigation: <T,>(select: (present: boolean) => T): T => select(true),
     usePanelInfo: unused, useSessions: unused, useSessionStatus: unused, useSessionRetainInfo: unused,
-    useResource: unused, useWorkspaces: unused,
+    useResource: unused, useWorkspaces: unused, renderFactorySlot: () => null,
     ...callbacks,
     ...overrides,
   } as ContentProps
   const view = render(<div role="menu"><EntryMenuContent {...props} /></div>)
-  return { view, ...callbacks }
+  return { view, props, ...callbacks }
 }
 
 describe('More menu rows', () => {
-  it('browses and creates without panel rows in rightbar regardless of entries', () => {
-    const b = content({ region: 'rightbar', entries: [
+  it.each(['rightbar'] as const)('shows only discovery and creation in %s regardless of entries', (region) => {
+    const b = content({ region, entries: [
       { id: 'notes', label: 'Notes', pinned: true, active: true },
       { id: 'tasks', label: 'Tasks', pinned: false },
     ] })
@@ -61,43 +62,34 @@ describe('More menu rows', () => {
     expect(b.onPinnedChange).not.toHaveBeenCalled()
   })
 
-  it('lists every sidebar panel, marks the active row, and pins through its own control', () => {
-    const b = content({ entries: [
-      { id: 'notes', label: 'Notes', pinned: true, active: true },
-      { id: 'tasks', label: 'Tasks', pinned: false },
-    ] })
-    expect(b.view.getAllByRole('menuitem').map(row => row.textContent))
-      .toEqual(['Notes', 'Tasks', 'Browse other plugins', 'Create your plugin'])
-    expect(b.view.getAllByRole('separator')).toHaveLength(1)
-    const currentRow = b.view.getByRole('menuitem', { name: 'Notes' })
-    expect(currentRow.getAttribute('aria-current')).toBe('page')
-    expect(currentRow.querySelector('svg')?.previousElementSibling?.textContent).toBe('Notes')
-    expect(b.view.getByRole('menuitem', { name: 'Tasks' }).hasAttribute('aria-current')).toBe(false)
-
-    const unpin = b.view.getByRole('button', { name: 'Unpin Notes from the sidebar' })
-    expect(unpin.getAttribute('aria-pressed')).toBe('true')
-    const pin = b.view.getByRole('button', { name: 'Pin Tasks to the sidebar' })
-    expect(pin.getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(pin)
+  it('lists only unpinned sidebar entries and pins without navigating', () => {
+    const b = content()
+    expect(b.view.queryByRole('menuitem', { name: 'Notes' })).toBeNull()
+    fireEvent.click(b.view.getByRole('menuitem', { name: 'Tasks' }))
+    expect(b.onOpen).toHaveBeenCalledExactlyOnceWith('tasks')
+    expect(b.onPinnedChange).not.toHaveBeenCalled()
+    b.onOpen.mockClear()
+    fireEvent.click(b.view.getByRole('menuitem', { name: 'Pin Tasks to sidebar' }))
     expect(b.onPinnedChange).toHaveBeenCalledExactlyOnceWith('tasks', true)
     expect(b.onOpen).not.toHaveBeenCalled()
-    expect(b.onDismiss).not.toHaveBeenCalled()
-
-    fireEvent.click(currentRow)
-    expect(b.onDismiss.mock.invocationCallOrder[0]).toBeLessThan(b.onOpen.mock.invocationCallOrder[0]!)
-    expect(b.onOpen).toHaveBeenCalledExactlyOnceWith('notes')
-    fireEvent.click(b.view.getByRole('menuitem', { name: 'Browse other plugins' }))
-    expect(b.browsePlugins).toHaveBeenCalledExactlyOnceWith()
-    expect(b.createPlugin).not.toHaveBeenCalled()
   })
 
-  it('names the pin control after its panel in every locale', () => {
-    const b = content({ t: makeTranslate(zh), entries: [{ id: 'notes', label: '笔记', pinned: false }] })
-    const pin = b.view.getByRole('button', { name: '将「笔记」固定到侧边栏' })
-    expect(pin.getAttribute('aria-pressed')).toBe('false')
-    expect(b.view.getByRole('menuitem', { name: '笔记' })).toBeTruthy()
-    fireEvent.click(pin)
-    expect(b.onPinnedChange).toHaveBeenCalledExactlyOnceWith('notes', true)
+  it('returns focus to More after keyboard pinning without opening the entry', async () => {
+    const b = content()
+    b.view.unmount()
+    function PinMenu() {
+      const [open, setOpen] = useState(true)
+      return <Menu open={open} onClose={() => { setOpen(false) }} autoFocus
+        anchor={<button type="button">More</button>}>
+        <EntryMenuContent {...b.props} onDismiss={() => { setOpen(false) }} />
+      </Menu>
+    }
+    const view = render(<PinMenu />)
+    const pin = view.getByRole('menuitem', { name: 'Pin Tasks to sidebar' })
+    act(() => { pin.focus() })
+    fireEvent.keyDown(pin, { key: 'Tab' })
+    await waitFor(() => { expect(document.activeElement).toBe(view.getByRole('button', { name: 'More' })) })
+    expect(b.onPinnedChange).toHaveBeenCalledExactlyOnceWith('tasks', true)
     expect(b.onOpen).not.toHaveBeenCalled()
   })
 
@@ -129,11 +121,10 @@ describe('More menu rows', () => {
     expect(b.view.queryByRole('separator')).toBeNull()
   })
 
-  it.each(['sidebar', 'rightbar'] as const)('lists region rows and creation in %s without plugin navigation', (region) => {
-    const b = content({ region, usePluginNavigation: select => select(false) })
-    expect(b.view.getAllByRole('menuitem').map(row => row.textContent))
-      .toEqual(region === 'sidebar' ? ['Notes', 'Tasks', 'Create your plugin'] : ['Create your plugin'])
-    expect(b.view.queryByRole('separator') !== null).toBe(region === 'sidebar')
+  it.each(['sidebar', 'rightbar'] as const)('keeps only creation in %s without plugin navigation', (region) => {
+    const b = content({ region, entries: [], usePluginNavigation: select => select(false) })
+    expect(b.view.getAllByRole('menuitem').map(row => row.textContent)).toEqual(['Create your plugin'])
+    expect(b.view.queryByRole('separator')).toBeNull()
     fireEvent.click(b.view.getByRole('menuitem', { name: 'Create your plugin' }))
     expect(b.createPlugin).toHaveBeenCalledExactlyOnceWith()
     expect(b.onOpen).not.toHaveBeenCalled()
@@ -193,8 +184,7 @@ describe('More menu registrations', () => {
     const sidebar = () => within(b.view.getByRole('menu', { name: 'sidebar.panellist.actions' }))
     expect(sidebar().queryByRole('menuitem', { name: 'Browse other plugins' })).toBeNull()
     expect(sidebar().getByRole('menuitem', { name: 'Create your plugin' })).toBeTruthy()
-    // Panel rows still precede creation, so the separator before creation stays.
-    expect(sidebar().getByRole('separator')).toBeTruthy()
+    expect(sidebar().queryByRole('separator')).toBeNull()
     const injected = b.runtime.slots.entries('sidebar.panellist.actions')[0]!.inject!() as { browsePlugins: () => void }
     expect(() => { injected.browsePlugins() }).not.toThrow()
 
@@ -213,15 +203,10 @@ describe('More menu registrations', () => {
 
   it('registers one row set per region and removes all of them when the plugin unloads', async () => {
     const b = await bench()
-    const rows: Record<Seats, readonly string[]> = {
-      'sidebar.panellist.actions': ['Notes', 'Browse other plugins', 'Create your plugin'],
-      'conversation.session.header.views.actions': ['Browse other plugins', 'Create your plugin'],
-      'sidebar.right.tab.guide.actions': ['Browse other plugins', 'Create your plugin'],
-    }
     for (const seat of SEATS) {
       expect(b.runtime.slots.entries(seat).map(entry => entry.options.id)).toEqual(['entry-customization'])
       expect(within(b.view.getByRole('menu', { name: seat })).getAllByRole('menuitem').map(row => row.textContent))
-        .toEqual(rows[seat])
+        .toEqual(['Browse other plugins', 'Create your plugin'])
     }
     const sidebar = within(b.view.getByRole('menu', { name: 'sidebar.panellist.actions' }))
     fireEvent.click(sidebar.getByRole('menuitem', { name: 'Browse other plugins' }))
