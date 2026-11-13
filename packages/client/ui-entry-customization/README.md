@@ -65,8 +65,8 @@ None; the package neither assembles nor sends model requests.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Only the left sidebar provides pin controls: its rows unpin, and its More menu pins. Pin choices remain in memory in the region owner, so a plugin reload restores the default of every panel unpinned.
-- Legacy pin values in localStorage are neither read nor written.
+- Only the left sidebar provides pin controls: its rows unpin, and its More menu pins. The menu itself stores nothing: the sidebar owner persists the pinned ids in localStorage under `dsh.slot.manual-order.sidebar.panellist.v2`, so a page reload keeps them. Clearing site data or changing the Web origin (protocol, host, or port) drops the choices.
+- Legacy `unpinned` values under the v1 localStorage key are ignored, and stored content that is not a string array reads as no pinned panels.
 - **Create your plugin** does not check whether the Creator preset exists. Without it, Session creation fails, the Workspace shows its creation-failure notice, and no draft is prepared. Draft preparation also requires a resolvable Workspace; without one, the existing flow reports that a Workspace is required.
 - Conversation owns the estimated tab split; these menus provide no sorting.
 - Conversation controls follow the existing nonblank-Session header and Coding Tools eligibility. Right-sidebar controls require a selected Session and appear on its guide page.

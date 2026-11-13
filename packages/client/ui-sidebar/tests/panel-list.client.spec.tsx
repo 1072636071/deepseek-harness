@@ -14,6 +14,7 @@ import type { ILayout, MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/cli
 import type { PropsRenderSlots, PropsRuntime, SlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
 import type { TrackProductEvent } from '@deepseek-ai/dsh-client-product-analytics/client'
 import { apply, inject } from '../src/client/index.ts'
+import { zh as sidebarZh } from '../src/client/locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -188,11 +189,14 @@ function pinPanels(view: RenderResult, labels: readonly string[], moreLabel = 'M
   fireEvent.click(within(view.getByRole('menu')).getByRole('menuitem', { name: 'Dismiss' }))
 }
 
+/** Unpin action names, which name their panel and so resemble row names in either locale. */
+const UNPIN_PREFIXES = ['Unpin ', sidebarZh['panels.unpin'].replace('{name}', '')]
+
 /** Accessible names of the navigation's rows, in render order, without each row's pin toggle. */
 function rowNames(navigation: HTMLElement): (string | null)[] {
   return within(navigation).getAllByRole('button')
     .map(row => row.getAttribute('aria-label'))
-    .filter(label => !label?.startsWith('Unpin '))
+    .filter(label => !UNPIN_PREFIXES.some(prefix => label?.startsWith(prefix)))
 }
 
 describe('sidebar global panels', () => {
@@ -370,8 +374,8 @@ describe('sidebar global panels', () => {
     expect(view.queryByRole('navigation')).toBeNull()
     await runtime.mount({ inject: [...inject], apply })
     const navigation = await view.findByRole('navigation', { name: '全局面板' })
-    expect(rowNames(navigation)).toEqual(['更多'])
-    pinPanels(view, ['甲面板'], '更多')
+    // The pinned id survives the sidebar reload through localStorage.
+    expect(rowNames(navigation)).toEqual(['甲面板', '更多'])
     const restored = await view.findByRole('button', { name: '甲面板' })
     expect(restored.getAttribute('aria-current')).toBe('page')
     const icon = within(restored).getByTestId(`${ALPHA}-icon`)
@@ -382,25 +386,37 @@ describe('sidebar global panels', () => {
 })
 
 describe('sidebar launcher pins', () => {
-  const PINS_KEY = 'dsh.slot.manual-order.sidebar.panellist.v1'
+  const PINS_KEY = 'dsh.slot.manual-order.sidebar.panellist.v2'
+  const LEGACY_KEY = 'dsh.slot.manual-order.sidebar.panellist.v1'
 
-  it('starts with no panel rows, lists every panel in More, and ignores stored choices', async () => {
-    localStorage.setItem(PINS_KEY, JSON.stringify({ unpinned: [ALPHA, BETA, PLUGINS, 'removed-plugin'] }))
+  it('restores pinned rows from the v2 key and keeps toggles in sync', async () => {
+    localStorage.setItem(PINS_KEY, JSON.stringify({ pinned: [PLUGINS] }))
+    const { runtime, locale, view } = await bench()
+    await mountProbeActions(runtime)
+    await mountPanels(runtime, locale)
+    await mountPanel(runtime, { id: PLUGINS, heading: 'Plugins content', label: 'Plugins', order: 0 })
+    const navigation = await view.findByRole('navigation', { name: 'Global panels' })
+    expect(rowNames(navigation)).toEqual(['Plugins', 'More'])
+    const menu = openMore(view)
+    expect(menu.getAllByRole('menuitem').map(row => row.textContent)).toEqual([
+      'Open Plugins', 'Unpin Plugins', 'Open Beta panel', 'Pin Beta panel', 'Open Alpha panel', 'Pin Alpha panel', 'Dismiss',
+    ])
+    for (const label of ['Beta panel', 'Alpha panel']) togglePin(view, 'Pin', label)
+    fireEvent.click(within(view.getByRole('menu')).getByRole('menuitem', { name: 'Dismiss' }))
+    expect(rowNames(navigation)).toEqual(['Plugins', 'Beta panel', 'Alpha panel', 'More'])
+    expect(localStorage.getItem(PINS_KEY)).toBe(JSON.stringify({ pinned: [PLUGINS, BETA, ALPHA] }))
+    expect(runtime.slots.entries('main').map(entry => entry.options.key)).toEqual(['conversation', ALPHA, BETA, PLUGINS])
+  })
+
+  it('ignores the legacy v1 unpinned list without writing the v2 key', async () => {
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({ unpinned: [ALPHA, BETA, PLUGINS, 'removed-plugin'] }))
     const { runtime, locale, view } = await bench()
     await mountProbeActions(runtime)
     await mountPanels(runtime, locale)
     await mountPanel(runtime, { id: PLUGINS, heading: 'Plugins content', label: 'Plugins', order: 0 })
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
     expect(rowNames(navigation)).toEqual(['More'])
-    const menu = openMore(view)
-    expect(menu.getAllByRole('menuitem').map(row => row.textContent)).toEqual([
-      'Open Plugins', 'Pin Plugins', 'Open Beta panel', 'Pin Beta panel', 'Open Alpha panel', 'Pin Alpha panel', 'Dismiss',
-    ])
-    for (const label of ['Plugins', 'Beta panel', 'Alpha panel']) togglePin(view, 'Pin', label)
-    fireEvent.click(within(view.getByRole('menu')).getByRole('menuitem', { name: 'Dismiss' }))
-    expect(rowNames(navigation)).toEqual(['Plugins', 'Beta panel', 'Alpha panel', 'More'])
-    expect(localStorage.getItem(PINS_KEY)).toBe(JSON.stringify({ unpinned: [ALPHA, BETA, PLUGINS, 'removed-plugin'] }))
-    expect(runtime.slots.entries('main').map(entry => entry.options.key)).toEqual(['conversation', ALPHA, BETA, PLUGINS])
+    expect(localStorage.getItem(PINS_KEY)).toBeNull()
   })
 
   it('keeps pinned rows when the actions list empties', async () => {
@@ -466,7 +482,8 @@ describe('sidebar launcher pins', () => {
     fireEvent.click(menu.getByRole('menuitem', { name: 'Pin Alpha panel' }))
     const alphaRow = await within(navigation).findByRole('button', { name: 'Alpha panel' })
     expect(alphaRow.getAttribute('aria-current')).toBeNull()
-    expect(localStorage.getItem('dsh.slot.manual-order.sidebar.panellist.v1')).toBeNull()
+    expect(localStorage.getItem(PINS_KEY)).toBe(JSON.stringify({ pinned: [ALPHA] }))
+    expect(localStorage.getItem(LEGACY_KEY)).toBeNull()
     // Re-pinning keeps each row in panel order: the pin list only decides membership.
     fireEvent.click(menu.getByRole('menuitem', { name: 'Pin Beta panel' }))
     await within(navigation).findByRole('button', { name: 'Beta panel' })
@@ -476,8 +493,15 @@ describe('sidebar launcher pins', () => {
     await waitFor(() => {
       expect(rowNames(navigation)).toEqual(['Beta panel', 'Alpha panel', 'More'])
     })
+    expect(localStorage.getItem(PINS_KEY)).toBe(JSON.stringify({ pinned: [ALPHA, BETA] }))
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Beta panel' }))
+    await waitFor(() => {
+      expect(within(navigation).queryByRole('button', { name: 'Beta panel' })).toBeNull()
+    })
+    expect(localStorage.getItem(PINS_KEY)).toBe(JSON.stringify({ pinned: [ALPHA] }))
     fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Alpha panel' }))
     await waitFor(() => { expect(within(navigation).queryByRole('button', { name: 'Alpha panel' })).toBeNull() })
+    expect(localStorage.getItem(PINS_KEY)).toBe(JSON.stringify({ pinned: [] }))
     expect(view.getByRole('heading', { name: 'Beta content' })).toBeTruthy()
 
     fireEvent.click(menu.getByRole('menuitem', { name: 'Pin Alpha panel' }))

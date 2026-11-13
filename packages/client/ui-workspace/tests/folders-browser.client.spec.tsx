@@ -20,6 +20,8 @@ import type { DirectoryFlowOwnerProps, WorkspaceActionRequest, WorkspaceBrowserP
 import { createWorkspaceShortcutControls } from '../src/client/shortcuts.ts'
 import { createWorkspaceViewStore } from '../src/client/stores.ts'
 import { WorkspaceBrowser } from '../src/client/rows/WorkspaceBrowser.tsx'
+import { renderMenuButton } from './menu-button.tsx'
+import rowCss from '../src/client/rows/Rows.module.css'
 import { en } from '../src/client/locales.ts'
 
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -71,10 +73,8 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
   const store = createWorkspaceViewStore().create()
   store.actions.setGroupBy('folder')
   const props: WorkspaceBrowserProps = {
-    openWorkspaceMenu: vi.fn(),
     useWorkspaceActionRequest: bindSnapshotSelector(createSnapshotStore<WorkspaceActionRequest | null>(null)),
     settleWorkspaceAction: vi.fn(),
-    openSessionMenu: vi.fn(),
     useContextMenuTarget: selector => selector(null),
     useContextMenu: contextMenuHook(),
     useShortcuts: select => select([]),
@@ -114,6 +114,7 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     setFolderExpanded: vi.fn(async () => undefined),
     setFolderMembership: vi.fn(async () => undefined),
     renderSlot: renderDirectoryFlowOnly,
+    renderFactorySlot: renderMenuButton,
     t,
     ...overrides,
   }
@@ -168,20 +169,22 @@ describe('WorkspaceBrowser folders', () => {
   })
 
   it('routes a Workspace row More gesture to the shared Workspace menu', () => {
-    const openWorkspaceMenu = vi.fn()
+    const renderFactorySlot = vi.fn(renderMenuButton)
     mount({
-      openWorkspaceMenu,
+      renderFactorySlot,
       useWorkspaces: hook(workspaceState([workspace('alpha', [], 'Alpha')])),
       useFolders: hook(folderState([
         { folderId: 'f1' as never, title: 'Work', workspaceIds: [], expanded: true, createdAt: '2026-01-01T00:00:00.000Z' },
       ])),
     })
     // The move submenu is a Workspace-menu contribution, so the row only
-    // opens the shared menu for this Workspace.
-    fireEvent.click(screen.getByRole('button', { name: 'Workspace actions for Alpha' }))
-    expect(openWorkspaceMenu).toHaveBeenCalledWith(
-      wid('alpha'), '/projects/alpha', 'Alpha', expect.anything(), 'toggle',
-    )
+    // dispatches the shared menu trigger for this Workspace.
+    expect(renderFactorySlot).toHaveBeenCalledWith('contextMenu.button', {
+      target: { kind: 'workspace', value: { workspaceId: wid('alpha'), path: '/projects/alpha', displayTitle: 'Alpha' } },
+      label: 'Workspace actions for Alpha',
+      className: rowCss.iconButton,
+    })
+    expect(screen.getByRole('button', { name: 'Workspace actions for Alpha' })).toBeTruthy()
   })
 
   it('hides the folder group-by row when no folder capability is composed', () => {

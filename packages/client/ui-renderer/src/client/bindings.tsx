@@ -182,12 +182,13 @@ const absentKeyedHook: KeyedSnapshotHook = (keyOrSelector, second, equal) => {
  * axes advance it — a root binding publish and every installed scope adapter's
  * roster revision — so a contained crash caused by a momentarily withdrawn
  * seat retries when its roster republishes; a healthy render only re-renders,
- * it never remounts.
+ * it never remounts. A host without a roster source (minimal renderer doubles)
+ * reads the constant 0: a legal epoch that never moves.
  * @returns the current roster epoch.
  */
 export function useRosterEpoch(): number {
   const host = useHost()
-  return observableHook(host.rosterEpoch)(value => value)
+  return maybeObservableHook(host.rosterEpoch)(value => value) ?? 0
 }
 
 /** Subscribe the tree to the atomically assembled root standard-source roster. */

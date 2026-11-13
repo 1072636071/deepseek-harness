@@ -31,6 +31,7 @@ import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+import type { SectionScroller, UseSectionScroller } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { WorkspaceBrowserProps } from '../contract/slots.ts'
 import type { ArchivedFilter, FolderHeaderNode, GroupNode, SessionNode, SessionOrderBy, SessionRowState } from '../tree.ts'
 import {
@@ -55,6 +56,10 @@ const SEARCH_QUERY_MAX_CODE_UNITS = 500
 const SESSION_WATERMARK_BASE = 5
 /** Highest watermark that attention-bearing Sessions raise automatically; Show more and search reveals may exceed it. */
 const SESSION_WATERMARK_AUTO_MAX = 50
+/** No scroller to bind: the region is mounted without the sidebar viewport it hands off from. */
+const INERT_SCROLLER: SectionScroller = { bindScrollerRef: () => {} }
+/** Fallback for a mounted-outside-a-shell browser: the hook exists but binds nothing. */
+const useInertSectionScroller: UseSectionScroller = () => INERT_SCROLLER
 
 /**
  * Smallest watermark that covers every non-blank row within the automatic maximum that is running, has a running
@@ -1253,8 +1258,12 @@ export function WorkspaceBrowser({
   const searchRoot = useRef<HTMLDivElement | null>(null)
   const searchInput = useRef<HTMLInputElement | null>(null)
   // The list area is this section's own vertical scroller; the sidebar hands wheel
-  // scrolling over its viewport to it once the navigation has moved away.
-  const { bindScrollerRef } = useSectionScroller()
+  // scrolling over its viewport to it once the navigation has moved away. The hook
+  // arrives from the shell's render occurrence (hookContext.useSectionScroller,
+  // bound as this slot's sectionScroller inject); a browser mounted outside a
+  // sidebar shell has no viewport to hand off from, so it binds nothing.
+  const useBoundSectionScroller = useSectionScroller ?? useInertSectionScroller
+  const { bindScrollerRef } = useBoundSectionScroller()
   const focusSearch = useCallback(() => {
     searchInput.current?.focus({ preventScroll: true })
   }, [])

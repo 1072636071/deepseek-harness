@@ -87,10 +87,8 @@ function renderFolderBrowser(groupBy: 'folder' | 'flat' = 'folder') {
     ...allowAllAccess,
     useStore: bindSnapshotSelector(store),
     actions: store.actions,
-    openWorkspaceMenu: vi.fn(),
     useWorkspaceActionRequest: bindSnapshotSelector(createSnapshotStore<WorkspaceActionRequest | null>(null)),
     settleWorkspaceAction: vi.fn(),
-    openSessionMenu: vi.fn(),
     useContextMenuTarget: selector => selector(null),
     useContextMenu: contextMenuHook(),
     startSession: vi.fn(),
@@ -115,6 +113,7 @@ function renderFolderBrowser(groupBy: 'folder' | 'flat' = 'folder') {
     setFolderExpanded: vi.fn(async () => undefined),
     setFolderMembership: vi.fn(async () => undefined),
     renderSlot: () => null,
+    renderFactorySlot: () => null,
     t,
   }
   render(<WorkspaceBrowser {...props} />)

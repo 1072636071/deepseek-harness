@@ -40,7 +40,7 @@ import type {
 } from '@deepseek-ai/dsh-client-ui-slots'
 // Type-only: pull the owner SlotMap merges into programs that resolve the
 // runtime shares below.
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
+import type { UseSectionScroller } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -534,9 +534,18 @@ export type RowToastProps =
   & Pick<RowToastInjected, 'dismissToast'>
   & PropsHooks<RowToastInjected['hooks']>
 
-/** Full browser props: shell owner share + viewing store + injected actions + the locale seat. */
+/**
+ * Full browser props: shell owner share + viewing store + injected actions + the locale seat.
+ *
+ * The section-scroller hook is the one shell-granted capability: the shell binds
+ * its viewport handoff from `hookContext.useSectionScroller` into this slot's
+ * `sectionScroller` inject. A browser rendered outside a sidebar shell (an
+ * isolated mount) has no viewport to hand off from, so the hook is optional and
+ * the region simply binds no scroller.
+ */
 export type WorkspaceBrowserProps =
-  PropsRuntime<'sidebar.workspaces'>
+  Omit<PropsRuntime<'sidebar.workspaces'>, 'useSectionScroller'>
+  & { readonly useSectionScroller?: UseSectionScroller }
   & PropsRenderFactories
   & PropsRenderSlots<
     | 'sidebar.workspaces.directoryFlow'

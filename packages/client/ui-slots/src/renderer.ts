@@ -263,9 +263,12 @@ export interface SlotRendererHost {
    * moves: a seat withdrawn for one rebuild (HMR teardown before the
    * replacement registers) is expected to return, and its consumers must be
    * retried when it does. Items retired by an abdicating crash report stop
-   * being excluded on the same signal.
+   * being excluded on the same signal. Optional: a host that tracks no roster
+   * (minimal renderer doubles, hosts predating the epoch) omits it, and the
+   * renderer then treats the epoch as the constant 0 — a legal value that
+   * never moves, so containment retry degrades to "no retry".
    */
-  readonly rosterEpoch: HostObservable<number>
+  readonly rosterEpoch?: HostObservable<number> | undefined
   /** Monotonic source updated whenever the installed scope-adapter roster changes. */
   readonly scopeRevision: HostObservable<number>
   /**
