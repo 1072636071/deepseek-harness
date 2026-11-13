@@ -444,7 +444,7 @@ describe('UiSession bindings', () => {
     const ctx = new Context()
     const bench = createSessionsBench(ctx)
     const service = createUiSession(ctx, bench)
-    const revision = service.adapter.rosterRevision
+    const revision = service.adapter.rosterRevision!
     const changed = vi.fn()
     revision.subscribe(changed)
     const source = createSnapshotStore(1)

@@ -353,7 +353,7 @@ export class SlotRegistry extends Service {
       // One retry axis for every standard-source roster: a scope adapter that
       // republishes its roster (an HMR teardown of a scoped provider) advances
       // the same core epoch the root binding uses.
-      const stopRoster = adapter.rosterRevision.subscribe(() => { this.publishRosterEpoch() })
+      const stopRoster = adapter.rosterRevision?.subscribe(() => { this.publishRosterEpoch() }) ?? (() => undefined)
       this.publishScopeRevision()
       return () => {
         stopRoster()

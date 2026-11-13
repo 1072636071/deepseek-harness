@@ -684,12 +684,12 @@ describe('host face', () => {
     const disposeEntry = bench.erased.register({ name: 't.rows', id: 'a' }, C)
     const [entry] = host.entriesOf('t.rows')
     const moved = vi.fn()
-    host.rosterEpoch.subscribe(moved)
-    expect(host.rosterEpoch.getSnapshot()).toBe(0)
+    host.rosterEpoch!.subscribe(moved)
+    expect(host.rosterEpoch!.getSnapshot()).toBe(0)
 
     const source = { getSnapshot: () => 1, subscribe: () => () => undefined }
     bench.svc.provideRoot({ hooks: { feature: source } })
-    expect(host.rosterEpoch.getSnapshot()).toBe(1)
+    expect(host.rosterEpoch!.getSnapshot()).toBe(1)
     expect(moved).toHaveBeenCalledOnce()
 
     host.reportEntryError('t.rows', entry as never, new Error('boom'), { abdicate: true })
@@ -698,7 +698,7 @@ describe('host face', () => {
     // The retry axis is the publish, not a name diff: an equal-shaped roster
     // that dropped nothing still reopens the crashed entry.
     bench.svc.provideRoot({ keyedHooks: { other: () => source } })
-    expect(host.rosterEpoch.getSnapshot()).toBe(2)
+    expect(host.rosterEpoch!.getSnapshot()).toBe(2)
     expect(bench.svc.entriesOfSlot('t.rows')).toHaveLength(1)
 
     disposeEntry()
@@ -728,7 +728,7 @@ describe('host face', () => {
     await owner.await()
     const disposeEntry = bench.erased.register({ name: 't.panel' }, C)
     const [entry] = host.entriesOf('t.panel')
-    const beforeScope = host.rosterEpoch.getSnapshot()
+    const beforeScope = host.rosterEpoch!.getSnapshot()
     host.reportEntryError('t.panel', entry as never, new Error('boom'), { abdicate: true })
     expect(bench.svc.entriesOfSlot('t.panel')).toHaveLength(0)
 
@@ -736,16 +736,16 @@ describe('host face', () => {
     // so the retired entry returns without any root binding publish.
     revision += 1
     for (const listener of [...listeners]) listener()
-    expect(host.rosterEpoch.getSnapshot()).toBe(beforeScope + 1)
+    expect(host.rosterEpoch!.getSnapshot()).toBe(beforeScope + 1)
     expect(bench.svc.entriesOfSlot('t.panel')).toHaveLength(1)
 
     // The forwarding belongs to the scope install effect: uninstalling the
     // adapter stops future revisions from moving the epoch.
     await owner.dispose()
-    const afterUninstall = host.rosterEpoch.getSnapshot()
+    const afterUninstall = host.rosterEpoch!.getSnapshot()
     revision += 1
     for (const listener of [...listeners]) listener()
-    expect(host.rosterEpoch.getSnapshot()).toBe(afterUninstall)
+    expect(host.rosterEpoch!.getSnapshot()).toBe(afterUninstall)
     disposeEntry()
   })
 

@@ -102,9 +102,10 @@ export interface SlotScopeAdapter {
    * Monotonic revision of this scope's standard-source roster, advanced by the
    * adapter owner after every published binding rebuild. The registry forwards
    * each advance to the core's roster epoch, so a crash caused by a seat this
-   * scope withdrew is retried when the seat returns.
+   * scope withdrew is retried when the seat returns. Optional: a host that
+   * tracks no roster publishes no revision, and the scope keeps its entry.
    */
-  readonly rosterRevision: HostObservable<number>
+  readonly rosterRevision?: HostObservable<number> | undefined
   /**
    * Resolve a stable observable for an explicit scope target or explicit absence.
    * @param target - domain-owned Provider target, or absence.
