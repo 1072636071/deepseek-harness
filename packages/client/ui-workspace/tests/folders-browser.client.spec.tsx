@@ -5,15 +5,15 @@
  * moves it between folders. The suite mounts the real WorkspaceBrowser with a
  * driven folder projection, so these are the shipped render and dispatch paths.
  */
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store/client'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot, WorkspaceView, WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { WorkspaceFoldersSnapshot } from '@deepseek-ai/dsh-api-workspace-folders/client'
-import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
+import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import type { DirectoryFlowOwnerProps, WorkspaceActionRequest, WorkspaceBrowserProps } from '../src/client/contract/slots.ts'
@@ -54,7 +54,7 @@ const sessionState = (items: readonly SessionSummary[]): SessionListState => ({
 /** Status snapshot for one Session, absent facts defaulted to idle. */
 const statusMap = (id: string, overrides: Partial<SessionStatus>) =>
   hook<SessionStatusSnapshot>(
-    new Map([[sid(id), { running: false, pendingInteraction: undefined, completionUnread: false, ...overrides }]]),
+    new Map([[sid(id), { running: false, pendingInteraction: undefined, completionUnread: false, completionFailed: false, ...overrides }]]),
   )
 /** Accessible status label of one row, read from its status dot. */
 const rowStatusLabel = (rowKey: string): string | null =>
@@ -92,6 +92,8 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     usePanelInfo, useResource,
     useWorkspaces: hook(workspaceState([])),
     ...allowAllAccess,
+    ...responsiveHooks(),
+    ...themeHooks(),
     useStore: bindSnapshotSelector(store),
     actions: store.actions,
     startSession: vi.fn(),
@@ -204,7 +206,7 @@ describe('WorkspaceBrowser folders', () => {
       ['attention', { projectionValues: { sessionTurnOutcome: { lastTurnEnd: 'error' } } }, undefined,
         'A session needs attention'],
       ['running', {}, { running: true }, 'A session is running'],
-      ['unread', {}, { completionUnread: true }, 'A finished session is unread'],
+      ['unread', {}, { completionUnread: true, completionFailed: false }, 'A finished session is unread'],
       ['present', {}, undefined, 'Has sessions'],
     ] as const)('reports %s for a folder whose only member reports it', (_, memberOverrides, statusOverrides, label) => {
       mount({
@@ -236,7 +238,7 @@ describe('WorkspaceBrowser folders', () => {
           workspace('alpha', ['alpha'], 'Alpha'), workspace('beta', ['beta'], 'Beta'),
         ])),
         useFolders: hook(folderState([folder(false, ['alpha', 'beta'])])),
-        useSessionStatus: statusMap('beta', { completionUnread: true }),
+        useSessionStatus: statusMap('beta', { completionUnread: true, completionFailed: false }),
       })
       // The member rows are not rendered, the folder row still reports them.
       expect(document.querySelector('[data-row-key="workspace:alpha"]')).toBeNull()

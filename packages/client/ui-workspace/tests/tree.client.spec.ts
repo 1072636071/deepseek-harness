@@ -3,9 +3,10 @@ import type {
   SessionListState, SessionProjectionMap, SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { SessionPendingInteraction } from '@deepseek-ai/dsh-client-ui-session/client'
 import type {
-  SessionPendingInteraction, SessionStatus, SessionStatusSnapshot,
-} from '@deepseek-ai/dsh-client-ui-session/client'
+  SessionStatus, SessionStatusSnapshot,
+} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { SessionProjectionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -88,7 +89,7 @@ const noAttention: SessionStatusSnapshot = new Map()
 const status = (
   pendingInteraction: SessionPendingInteraction | undefined,
   overrides: Partial<SessionStatus> = {},
-): SessionStatus => ({ running: undefined, pendingInteraction, completionUnread: false, ...overrides })
+): SessionStatus => ({ running: undefined, pendingInteraction, completionUnread: false, completionFailed: false, ...overrides })
 const archived = (...ids: string[]): readonly SessionId[] => ids.map(sid)
 const rowState = (options: {
   pinned?: readonly string[]
@@ -341,7 +342,7 @@ describe('deriveGroups', () => {
     const done = summary('done', 3)
     const plain = summary('plain', 2)
     const sessions = list(done, plain)
-    const statuses: SessionStatusSnapshot = new Map([[done.id, status(undefined, { completionUnread: true })]])
+    const statuses: SessionStatusSnapshot = new Map([[done.id, status(undefined, { completionUnread: true, completionFailed: false })]])
     const groups = deriveGroups(
       sessions, [workspace('first', ['done', 'plain'])], noRows, statuses, view(['first']),
     )
@@ -587,7 +588,9 @@ describe('deriveGroups', () => {
 
     it('reports unread when a session finished unviewed outside the main view', () => {
       const finished = summary('finished', 1)
-      const statuses: SessionStatusSnapshot = new Map([[finished.id, status(undefined, { completionUnread: true })]])
+      const statuses: SessionStatusSnapshot = new Map([
+        [finished.id, status(undefined, { completionUnread: true, completionFailed: false })],
+      ])
       expect(statusOf([finished], statuses)).toBe('unread')
     })
 
@@ -626,7 +629,7 @@ describe('deriveGroups', () => {
       const plain = summary('plain', 1)
       const liveStatuses: SessionStatusSnapshot = new Map([[live.id, status(undefined, { running: true })]])
       const unreadStatuses: SessionStatusSnapshot = new Map([
-        [finished.id, status(undefined, { completionUnread: true })],
+        [finished.id, status(undefined, { completionUnread: true, completionFailed: false })],
       ])
       const all: SessionStatusSnapshot = new Map([...liveStatuses, ...unreadStatuses])
       const members = [plain, finished, live, failed]

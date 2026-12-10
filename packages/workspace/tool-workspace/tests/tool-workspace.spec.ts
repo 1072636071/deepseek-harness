@@ -3,7 +3,7 @@ import { Context, FiberState } from '@deepseek-ai/cordis'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import { WorkspaceId } from '@deepseek-ai/dsh-workspace'
@@ -36,6 +36,7 @@ function fakeWorkspace(options: FakeWorkspaceOptions) {
     attachSession: vi.fn(async () => {}),
     insertSessionBefore: vi.fn(async () => {}),
     detachSession: vi.fn(async () => {}),
+    getSessionHeaders: vi.fn(() => []),
     status,
   }
   return { workspace, status }
@@ -46,7 +47,7 @@ async function harness(workspaces: readonly Workspace[] = [], options: { registr
   const ctx = new Context()
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   const list = vi.fn(() => [...workspaces])
   if (options.registry !== false) ctx.provide('workspaceRegistry', { list } as never)
   const fiber = await ctx.plugin(ToolWorkspace)

@@ -2,13 +2,13 @@
 
 本机 DeepSeek Harness 装的自研插件台账：本地目录、git 地址（双上游列两处）、升级 DSH 后的检查步骤。根 [AGENTS.md](../../AGENTS.md) 的约定条目「Locally linked DSH plugins」与 [CODEBUDDY.md](../../CODEBUDDY.md) 约定里的同名条目规定升级后必查本文件第 2 节列出的插件。
 
-数据截至 2026-11-16（宿主 0.2.2-rc.3 复查），取自 `C:\Users\jxc123\.dsh\profiles\web\package.json` 的 `dependencies`、`C:\Users\jxc123\.dsh\profiles\web\node_modules` 下的 junction 目标、各仓 `git remote -v`、npm 发布包的 `npm pack` 解包比对。0.2.2-rc.2 复查的逐台结论见第 7 节，0.2.2-rc.3 复查见第 8 节。
+数据截至 2026-12-10（宿主 0.2.3-alpha.4 复查），取自 `C:\Users\jxc123\.dsh\profiles\web\package.json` 的 `dependencies`、`C:\Users\jxc123\.dsh\profiles\web\node_modules` 下的 junction 目标、各仓 `git remote -v`、npm 发布包的 `npm pack` 解包比对。0.2.2-rc.2 复查的逐台结论见第 7 节，0.2.2-rc.3 复查见第 8 节，0.2.3-alpha.4 复查见第 9 节。
 
 ## 1. 范围与安装形态
 
 profile 只有 `web` 装了插件（`headless` 的依赖数为 0）。判据：`package.json` 依赖值以 `link:` 开头 = 自研本地直挂（第 2 节）；纯版本号 = npm 装机（第 3 节本队维护的 fork、第 5 节第三方）。
 
-11 个 `link:` 依赖各对应一个指向本地检出的 junction：`node_modules` 顶层 4 个（`dsh-agent-studio`、`dsh-providers-hub`、`dsh-web-ui-jx`、`win-shell-mcp`），`node_modules\@tdbm\` 作用域下 6 个，`node_modules\@local\` 作用域下 1 个。宿主基线版本（读自本检出的 `packages/*/*/package.json` 与 `vendor/*/package.json`）：`@deepseek-ai/cordis` 4.1.0、`@deepseek-ai/schemastery` 3.19.0、`@deepseek-ai/dsh-*` 0.2.2-rc.3（2026-11-16 合并上游 tag dsh-v0.2.2-rc.3；本机专有的 `dsh-api-workspace-folders`、`dsh-tool-workspace` 同版本号）。profile 的 `node_modules` 下没有 `@deepseek-ai` 作用域（宿主包由检出提供，见 `C:\Users\jxc123\.dsh\profiles\node_modules`），peer 对照要从检出取版本。
+11 个 `link:` 依赖各对应一个指向本地检出的 junction：`node_modules` 顶层 4 个（`dsh-agent-studio`、`dsh-providers-hub`、`dsh-web-ui-jx`、`win-shell-mcp`），`node_modules\@tdbm\` 作用域下 6 个，`node_modules\@local\` 作用域下 1 个。宿主基线版本（读自本检出的 `packages/*/*/package.json` 与 `vendor/*/package.json`）：`@deepseek-ai/cordis` 4.2.0-alpha.3、`@deepseek-ai/schemastery` 3.20.0-alpha.3、`@deepseek-ai/dsh-*` 0.2.3-alpha.4（2026-12-10 合并上游 tag dsh-v0.2.3-alpha.4；本机专有的 `dsh-api-workspace-folders`、`dsh-tool-workspace` 同版本号）。profile 的 `node_modules` 下没有 `@deepseek-ai` 作用域（宿主包由检出提供，见 `C:\Users\jxc123\.dsh\profiles\node_modules`），peer 对照要从检出取版本。
 
 ## 2. link: 直挂本地检出（升级后逐台复查）
 
@@ -30,7 +30,7 @@ TencentDB-Agent-Memory 仓另配 remote `cnb` = <https://cnb.cool/hanjiangxue_xi
 
 宿主判定插件兼容性的权威在 `packages/boot/app-boot/src/plugin-compatibility.ts`：manifest 声明 `engines.dsh` 时该范围单独决定、`peerDependencies` 被忽略，否则所有 `@deepseek-ai/dsh` 与 `@deepseek-ai/dsh-*` peer 必须匹配，且预发布版本参与范围匹配（`semver.satisfies(runtimeVersion, range, { includePrerelease: true })`）。本机 11 台里 `dsh-agent-studio`（`engines.dsh= >=0.2.2-rc.2`）、`win-shell-mcp`（`engines.dsh= ^0.2.2-rc.2`）与 `dsh-providers-hub`（`engines.dsh= ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.2 || ^0.2.2-alpha.3 || ^0.2.2-rc.2 || ^0.2.3-0`）声明了 `engines.dsh`，其余八台没有 ⇒ 该三台的 peer 表不参与运行时判定；八台里 `dsh-web-ui-jx` 声明了版本区间、六台 `@tdbm/*` 用 `workspace:` 协议（按宿主运行时版本解析，见下表；判定由 semver 给出，每次升级后重跑第 4 节的对照脚本），`@local/dsh-token-pulse` 不声明任何 `@deepseek-ai/dsh-*` peer（无判定项）。六台 `@tdbm/*` 与 `@local/dsh-token-pulse` 的插件自身逻辑另由各自自带的 `node --test` 判定（2026-11-01 实测：idle 51、lingshu-bootstrap 221、session-purge 80 全过；panel 60 用例 57 过 3 挂——`panel-core.test.js` 的 `clientFunctionBody()` 用 `indexOf('\n    }\n')` 定位函数体，本机 `core.autocrlf=true` 把 client.js 重签出成 CRLF（`git ls-files --eol` = `i/lf w/crlf`）致守卫失配，LF 副本三守卫全过，纯本地行尾问题，与宿主版本无关，修法已拍板（方案 a）：插件目录加 `.gitattributes` 强制 `*.js eol=lf`，client.js 按新规则重签出为 `i/lf w/lf`，npm test 60/60 全过），这些用例不加载宿主实现（session-purge 的 endpoint 用例用 `module.registerHooks` 把 `@deepseek-ai/schemastery` 替成本地 shim），不比对宿主版本。
 
-| 插件 | `engines.dsh`（有则单独决定） | 参与判定的 peer | 对宿主 dsh 0.2.2-rc.3 |
+| 插件 | `engines.dsh`（有则单独决定） | 参与判定的 peer | 对宿主 dsh 0.2.3-alpha.4 |
 | --- | --- | --- | --- |
 | `dsh-agent-studio` | `>=0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
 | `win-shell-mcp` | `^0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
@@ -160,3 +160,24 @@ for (const [name, spec] of Object.entries(profile.dependencies ?? {})) {
 宿主侧本轮的仓库级验证：`pnpm run typecheck` 绿；`pnpm run test:gui` 的 4 个失败（`ui-theme` 两条样式门禁指向本机新增的 `packages/client/web/src/boot-page.module.css`、`packages/client/web/tests/boot.client.spec.ts` 的 stale-reload、`ui-deliverables` 的 symlink 用例在本机无提权）在 rc.2 基线上同样失败，与 rc.3 无关；`document-preview` 的 `pnpm pack` 用例在本机因网络超时失败（基线无 `lib/client.js` 直接跳过），同属环境问题。
 
 本机升级改动：`dsh-api-workspace-folders`、`dsh-tool-workspace` 版本号对齐到 0.2.2-rc.3；`workspace-folders` 的 `zod` 依赖由 `^4.4.3` 收紧为 `4.6.6`（旧写法在 lockfile 里命中独立的 zod 4.4.3 副本，与 `dsh-storage-domain` 使用的 4.6.6 类型不兼容，`Domain.table()` 与 `Domain.global` 的类型推断退化，`pnpm run typecheck` 报 4 处错）。
+
+## 9. 0.2.3-alpha.4 复查结论（2026-12-10）
+
+宿主从 0.2.2-rc.3 升到 0.2.3-alpha.4（合并上游 tag `dsh-v0.2.3-alpha.4`，merge-base `38a6a5c9`，98 处冲突逐条裁决）。这是带破坏性改动的小版本：删除 `packages/session/tool-working-directory`；`tool-executor-native` 改名 `tool-registry-native`；`ToolsService.schemas()` 移除（改 `getAll()`）；会话构造迁到 `dsh-session-store` 的 `createLiveSession`；客户端运行时从 React 18.3 升到 **React 19.3**（DSH 不再支持 React 18）；客户端包根入口不再导出类型，一律走 `/client` 子路径。
+
+| 检查 | 结果 |
+| --- | --- |
+| 第 4 节步骤 1（基线 + peer 表） | 宿主基线 `cordis` 4.2.0-alpha.3 / `schemastery` 3.20.0-alpha.3 / `dsh-*` 0.2.3-alpha.4；按第 4 节脚本实跑 11 台 link 插件，判定行全 `OK`（第 2 节 peer 表已按本轮实见更新） |
+| 第 4 节步骤 2（逐台构建与自测） | 本轮未跑：改名与删除都发生在宿主内部实现，插件侧只用到客户端类型（`dsh-web-ui-jx` 的 9 个 peer 全是 type-only 结构子集）；需要时按步骤 2 原样补跑 |
+| 第 4 节步骤 3/4/5（重启、挂载、新会话） | 未执行：同第 8 节，本机 pnpm 布局尚未产出可穿越的 tsdown 运行时产物 |
+| 插件侧待办 | 两条，见下 |
+
+**待办 1：React 19 迁移（必须跟进，非可选）**。`docs/upgrade-guide/v0.2.3-alpha.2/react-19-client-runtime/guide.zh.md` 要求从宿主共享模块表导入 `react`/`react-dom` 的客户端插件把 `react`、`react-dom` 提到 `^19.3.1`，`@types/react`、`@types/react-dom` 提到 `~19.3`，并替换 `ReactDOM.render`、`findDOMNode`、字符串 ref、`element.ref`、无参 `useRef<T>()`、全局 `JSX` 命名空间等 React 18 写法。本机仍在 18 的两台：`dsh-agent-studio` 0.1.8（devDependencies `react ^18.3.1`、`@types/react ~18.3.31`）、`dsh-web-ui-jx` 0.1.0（`react ^18.2.0`、`@types/react ~18.3.1`，其子包 `dsh-session-bubble`、`dsh-session-bubble-plugin` 的 peer 也是 `^18.2.0`）。
+
+**待办 2：客户端 standard props 扩容后的写法**。0.2.3 给 `GlobalStandardProps` 增了 `useMediaQuery`、`useMobile`、`useDocumentPortal`、`useDocumentViewport`、`useTheme`；`SessionStatus` / `SessionStatusSnapshot` 迁到 `dsh-client-ui-session-status/client`；`contextMenu.button` 的 `className` 换成 `size: 'row'`（另可选 `opener`）；`IWorkspaces` 新增 `archiveAllSessions`（必需成员，测试替身要实现）。自研插件里凡自造 slot props、手写 standard props 字面量、替换 `contextMenu.button` 或 mock `IWorkspaces` 的地方都要跟着改；本机 11 台目前只 `dsh-web-ui-jx` 触碰客户端包，且都是 type-only import，暂未受这组改动影响。
+
+两台 npm 装机 fork 无判定项变化：`@liustack/modsearch` 5.10.12 无 `engines.dsh`、无 `dsh-*` peer；`@michengai/dsh-archive-manager` 1.2.8 的 `engines.dsh= >=0.2.0-rc.1 <0.3.0-0` 与 15 个 `dsh-*` peer 同范围，均满足。
+
+两处判据修正：兼容性判定读 `packages/boot/app-boot/src/plugin-compatibility.ts`，该包名是 `@deepseek-ai/dsh-app-boot`（不存在 `@deepseek-ai/dsh-boot-app-boot`，第 4 节脚本「宿主基线」里那行恒为 absent，不影响判定）；`dsh-providers-hub` 的 `engines.dsh` 已含 `^0.2.3-0` 段，0.2.3 预发布因此直接判定通过。
+
+宿主侧本轮：合并后 `pnpm run typecheck` 五道 gate 全绿（Host Typert、host 编译面、client 编译面、host 聚合、client 聚合）。安装必须显式 `--registry=https://registry.npmmirror.com`：仓库内 `pnpm config get registry` 是官方源，官方源在本机反复 `UND_ERR_DESTROYED` 中断（首次 1h8m 失败，换镜像后成功）。

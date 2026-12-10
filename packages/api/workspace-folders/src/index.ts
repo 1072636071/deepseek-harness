@@ -28,7 +28,7 @@ import type {
   WorkspaceFolderCreateRequest,
   WorkspaceFolderDeleteRequest,
   WorkspaceFolderExpandedRequest,
-  WorkspaceFolderId,
+  WorkspaceFolderId as FolderId,
   WorkspaceFolderMembershipRequest,
   WorkspaceFolderRenameRequest,
   WorkspaceFolderView,
@@ -60,8 +60,8 @@ declare module '@deepseek-ai/cordis' {
  * @param id - Raw folder id string.
  * @returns the same string, branded at compile time.
  */
-export function WorkspaceFolderId(id: string): WorkspaceFolderId {
-  return brandString<WorkspaceFolderId>(id)
+export function WorkspaceFolderId(id: string): FolderId {
+  return brandString<FolderId>(id)
 }
 
 /**
@@ -77,7 +77,7 @@ export class WorkspaceFolders extends TypertRemoteService {
   })
 
   private readonly config: ResolvedConfig
-  private table?: KvTable<WorkspaceFolderId, WorkspaceFolderRecord>
+  private table?: KvTable<FolderId, WorkspaceFolderRecord>
   private global?: DomainGlobal<WorkspaceFoldersDomainState>
   private state?: WorkspaceFoldersDomainState
   private operationTail: Promise<void> = Promise.resolve()
@@ -252,11 +252,11 @@ export class WorkspaceFolders extends TypertRemoteService {
     return trimmed
   }
 
-  private titleTaken(title: string, except: WorkspaceFolderId | undefined): boolean {
+  private titleTaken(title: string, except: FolderId | undefined): boolean {
     return this.baseline().folders.some(folder => folder.folderId !== except && folder.title === title)
   }
 
-  private requireFolder(id: WorkspaceFolderId): WorkspaceFolderRecord {
+  private requireFolder(id: FolderId): WorkspaceFolderRecord {
     const record = this.requireTable().get(id)
     if (record === undefined || !this.requireState().folderIds.includes(id)) {
       throw new WorkspaceFolderNotFoundError(id)
@@ -264,7 +264,7 @@ export class WorkspaceFolders extends TypertRemoteService {
     return record
   }
 
-  private requireTable(): KvTable<WorkspaceFolderId, WorkspaceFolderRecord> {
+  private requireTable(): KvTable<FolderId, WorkspaceFolderRecord> {
     if (this.table === undefined) throw new Error('workspace folder registry is not started yet')
     return this.table
   }
@@ -291,7 +291,7 @@ export class WorkspaceFolderNotFoundError extends RemoteError {
   /**
    * @param folderId - the missing folder identity.
    */
-  constructor(folderId: WorkspaceFolderId) {
+  constructor(folderId: FolderId) {
     super('workspace-folders/not-found', `unknown workspace folder '${folderId}'`, { folderId })
   }
 }
@@ -319,7 +319,7 @@ function nameConflict(title: string): RemoteError<'workspace-folders/name-confli
 }
 
 /** Project one stored folder into its Remote value. */
-function folderView(folderId: WorkspaceFolderId, record: WorkspaceFolderRecord): WorkspaceFolderView {
+function folderView(folderId: FolderId, record: WorkspaceFolderRecord): WorkspaceFolderView {
   return {
     folderId,
     title: record.title,

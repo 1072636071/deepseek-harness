@@ -11,7 +11,7 @@ import Loader, { type ModuleLoaderV2 } from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import Storage from '@deepseek-ai/dsh-storage'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
@@ -59,7 +59,7 @@ async function boot(): Promise<{ ctx: Context; root: string }> {
     '- name: test-storage-world',
     "- name: '@deepseek-ai/dsh-system-prompt'",
     "- name: '@deepseek-ai/dsh-tools'",
-    "- name: '@deepseek-ai/dsh-tool-executor-native'",
+    "- name: '@deepseek-ai/dsh-tool-registry-native'",
     "- name: '@deepseek-ai/dsh-workspace'",
     "- name: '@deepseek-ai/dsh-tool-workspace'",
     '',
@@ -74,7 +74,7 @@ async function boot(): Promise<{ ctx: Context; root: string }> {
     ['test-storage-world', TestStorageWorld],
     ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
     ['@deepseek-ai/dsh-tools', ToolRuntime],
-    ['@deepseek-ai/dsh-tool-executor-native', NativeToolExecutor],
+    ['@deepseek-ai/dsh-tool-registry-native', NativeToolRegistry],
     ['@deepseek-ai/dsh-workspace', WorkspaceRegistry],
     ['@deepseek-ai/dsh-tool-workspace', ToolWorkspace],
   ])
@@ -100,7 +100,7 @@ async function boot(): Promise<{ ctx: Context; root: string }> {
 describe('tool-workspace real Loader composition through cordis.yml', () => {
   it('registers workspace_list over the real registry and lists a created workspace', async () => {
     const booted = await boot()
-    const schema = booted.ctx.tools.schemas().find(entry => entry.name === 'workspace_list')
+    const schema = booted.ctx.tools.getAll().find(entry => entry.name === 'workspace_list')
     expect(schema?.description).toContain('workspace registry')
     expect(schema?.description).not.toContain('GUI')
 

@@ -239,7 +239,7 @@ export class SettingsForms extends Service {
     const started = Promise.withResolvers<void>()
     if (startup === undefined) started.resolve()
     else ctx.effect(() => startup.onReady(() => { started.resolve() }))
-    void Promise.all([ctx.root.loader.await(), started.promise])
+    void Promise.all([ctx[Context.root].loader.await(), started.promise])
       .then(() => this.importLegacyDocument())
       .catch((error: unknown) => { ctx.logger.error(error) })
   }

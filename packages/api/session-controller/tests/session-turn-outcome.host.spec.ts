@@ -15,21 +15,33 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import SessionStore from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import { applySessionTurnOutcome } from '../src/list.ts'
 import { createSessionTestRemote, type TestSessionRemote } from './test-remote.ts'
 
-async function harness(): Promise<{ ctx: Context; remote: TestSessionRemote; attach: (session: Session) => Promise<void> }> {
+let nextHarnessSession = 0
+
+async function harness(): Promise<{
+  ctx: Context
+  remote: TestSessionRemote
+  attach: (session: Session) => Promise<void>
+  createSession: () => Promise<Session>
+}> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(AgentRegistry)
+  const sessionId = (): SessionId => brandString<SessionId>(`turn-outcome-${String(nextHarnessSession++)}`)
   return {
     ctx,
     remote: await createSessionTestRemote(ctx, { defaultModelSelection: () => ({ provider: 'p', model: 'm' }), cwd: '/tmp' }),
     attach: async (session) => {
       await ctx.agents.register({ id: session.id, session, status: 'idle', ctx } as Agent)
     },
+    createSession: async () => await createLiveSession(ctx, { id: sessionId(), meta: { cwd: '/tmp' } }),
   }
 }
 
@@ -49,8 +61,8 @@ function closeTurn(session: Session, turn: number, reason: unknown): void {
 
 describe('sessionTurnOutcome projection', () => {
   it('reports no outcome before the first closed turn', async () => {
-    const { ctx, remote, attach } = await harness()
-    const session = ctx.sessions.create()
+    const { remote, attach, createSession } = await harness()
+    const session = await createSession()
     await attach(session)
     session.append('turn/start', { turn: 0 })
     expect(await outcome(remote, session.id)).toBeNull()
@@ -59,8 +71,8 @@ describe('sessionTurnOutcome projection', () => {
   it.each(['completed', 'aborted', 'blocked', 'max-tokens', 'interrupted', 'forked'] as const)(
     'projects the %s discriminant verbatim',
     async (kind) => {
-      const { ctx, remote, attach } = await harness()
-      const session = ctx.sessions.create()
+      const { remote, attach, createSession } = await harness()
+      const session = await createSession()
       await attach(session)
       closeTurn(session, 0, kind === 'aborted' ? { kind, reason: { kind: 'user' } } : { kind })
       expect(await outcome(remote, session.id)).toBe(kind)
@@ -68,16 +80,16 @@ describe('sessionTurnOutcome projection', () => {
   )
 
   it('projects a failed turn as its error discriminant', async () => {
-    const { ctx, remote, attach } = await harness()
-    const session = ctx.sessions.create()
+    const { remote, attach, createSession } = await harness()
+    const session = await createSession()
     await attach(session)
     closeTurn(session, 0, { kind: 'error', error: { message: 'provider exploded', code: 'UNKNOWN' } })
     expect(await outcome(remote, session.id)).toBe('error')
   })
 
   it('keeps only the latest turn, so a later success clears a failure', async () => {
-    const { ctx, remote, attach } = await harness()
-    const session = ctx.sessions.create()
+    const { remote, attach, createSession } = await harness()
+    const session = await createSession()
     await attach(session)
     closeTurn(session, 0, { kind: 'error', error: { message: 'provider exploded', code: 'UNKNOWN' } })
     expect(await outcome(remote, session.id)).toBe('error')

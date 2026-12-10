@@ -14,12 +14,14 @@
  * stages; the choice reaches a session when one becomes current.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 // Type-only: pulls the ui-conversation SlotMap merge (the hero seat).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+// Type-only: the `useMediaQuery` standard prop merge.
+import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
 import type { AgentPresetSeatState } from './seat-store.ts'
 import { presetDisplayText } from './locales.ts'
 import { requiresCodingTools } from './settings-store.ts'
@@ -77,10 +79,11 @@ export type AgentPresetSeatProps =
  * @returns The row and any pending selection refusal, or null outside the main view.
  */
 export function AgentPresetSeat({
-  sessionId, useSessionRetainInfo, load, select, dismissRefusal, introduced, useAgentPresetSeat, useDeveloperTools, t,
+  sessionId, useSessionRetainInfo, load, select, dismissRefusal, introduced, useAgentPresetSeat, useDeveloperTools, useMediaQuery, t,
 }: AgentPresetSeatProps) {
   const developerTools = useDeveloperTools(value => value)
   const state = useAgentPresetSeat(snapshot => snapshot)
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const main = useSessionRetainInfo(info => sessionId === undefined
     || (info?.retainedBy.mainView ?? 0) > 0)
   // The seq keys the banner, so picking the same broken preset twice replays
@@ -98,6 +101,11 @@ export function AgentPresetSeat({
   useEffect(() => {
     void load()
   }, [load])
+
+  // The banner outlives the state that raised it, so dismissal reads the toast it displays.
+  const dismissToast = useCallback(() => {
+    if (toast !== null) dismissRefusal(toast.error)
+  }, [dismissRefusal, toast])
 
   const options = useMemo(
     () => state.options.filter(option => developerTools || !requiresCodingTools(option)),
@@ -125,7 +133,7 @@ export function AgentPresetSeat({
   useEffect(() => {
     if (!state.introduce || !ready) return
     const characters = Array.from(label)
-    if (characters.length === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (characters.length === 0 || reducedMotion) {
       introduced()
       return
     }
@@ -136,6 +144,7 @@ export function AgentPresetSeat({
     }, (characters.length - 1) * introStaggerMs(characters.length) + INTRO_CHAR_FADE_MS)
     return () => { window.clearTimeout(done) }
   }, [state.introduce, ready, label, introduced])
+
 
   // A refused initial composition still needs its Toast when there is no row to show.
   if (!main) return null
@@ -210,7 +219,7 @@ export function AgentPresetSeat({
           // Absent, the banner centers on the window, which is off-center
           // whenever the sidebar is open.
           anchor={document.querySelector<HTMLElement>('[data-composer-card]')}
-          onDone={() => { dismissRefusal(toast.error) }}
+          onDone={dismissToast}
         />
       )}
     </>

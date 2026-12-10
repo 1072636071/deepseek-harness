@@ -41,7 +41,7 @@ import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/
 import type {
   FactoryComponentPropsOf, HostObservable, InjectFace, PropsHooks, PropsLocale, PropsRenderFactories, PropsRenderSlots,
   PropsRuntime, PropsStore, SlotHookFactory,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pull the owner SlotMap merges into programs that resolve the
 // runtime shares below.
 import type { UseSectionScroller } from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -100,6 +100,12 @@ export interface SessionRowOwnerProps {
   displayTitle: string
 }
 
+/**
+ * Drag data type a Session row sets to its Session id. The drag allows `copy`, and `move` while the row can be reordered;
+ * a drop target outside the list that accepts the Session sets `dropEffect` to `copy`, which discards the pending reorder.
+ */
+export type SessionDragType = 'application/x-dsh-session'
+
 /** The row menu's open state as its owner holds it: the `useState` pair. */
 export type MenuOpenState = readonly [open: boolean, setOpen: (open: boolean) => void]
 
@@ -137,7 +143,7 @@ export interface SessionRowTrailingOwnerProps {
   readonly sessionId: SessionId
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */
     'conversation.hero.workspace.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }

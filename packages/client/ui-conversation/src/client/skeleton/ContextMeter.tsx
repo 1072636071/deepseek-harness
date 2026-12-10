@@ -4,12 +4,11 @@
  * Renders nothing until a provider reports both pressure and a route
  * capacity. */
 
-import { useEffect, useId, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 // Type-only: the `contextPressure` / `contextBreakdown` projection key merges.
 import type {} from '@deepseek-ai/dsh-token-meter/client'
-import { Tooltip, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ComposerBarProps } from '../contract/slots.ts'
 import { contextOccupancy } from '../context-occupancy.ts'
 import css from './ContextMeter.module.css'
@@ -51,9 +50,11 @@ export interface ContextMeterProps {
   useProjection: UseProjection
   /** The owning bar's locale seat, passed down as a plain prop. */
   t: ComposerBarProps['t']
+  /** The owning bar's application-document portal, which holds the breakdown panel. */
+  Portal: ReturnType<ComposerBarProps['useDocumentPortal']>
 }
 
-export function ContextMeter({ useProjection, t }: ContextMeterProps) {
+export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
   const pressure = useProjection('contextPressure')
   const breakdown = useProjection('contextBreakdown')
   const [pinned, setPinned] = useState(false)
@@ -63,7 +64,7 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
   const context = contextOccupancy(pressure)
   const available = context !== null
   const visible = pinned || hovered
-  const anchorName = `--dsh-context-${useId().replaceAll(':', '')}`
+  const anchorName = `--dsh-context-${useId().replace(/[^\w-]/g, '')}`
   // Outside clicks drop the pin; the hover preview needs no dismissal because
   // leaving the pointer region already closes it.
   useDismissOnOutsidePointer(rootRef, visible && available, setPinned, panelRef)
@@ -79,17 +80,11 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
     }
   }, [available])
 
-  useEffect(() => {
-    if (!visible || !available) return
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        setPinned(false)
-        setHovered(false)
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => { document.removeEventListener('keydown', onKeyDown) }
-  }, [available, visible])
+  const closeOnEscape = useCallback((e: KeyboardEvent): void => {
+    if (e.key !== 'Escape') return
+    setPinned(false)
+    setHovered(false)
+  }, [])
 
   if (context === null) return null
   const percent = context.percent
@@ -141,7 +136,8 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
           <span>{reading}</span>
         </button>
       </Tooltip>
-      {visible && createPortal(
+      {/* Escape anywhere closes the preview or the pin. */}
+      {visible && <Portal onKeyDown={closeOnEscape}>
         <div
           ref={panelRef}
           className={css.panel}
@@ -187,9 +183,8 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
               ))}
             </dl>
           )}
-        </div>,
-        document.body,
-      )}
+        </div>
+      </Portal>}
     </span>
   )
 }

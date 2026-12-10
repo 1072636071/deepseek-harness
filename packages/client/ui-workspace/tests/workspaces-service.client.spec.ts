@@ -1,6 +1,6 @@
 import { setImmediate } from 'node:timers/promises'
 import { Context } from '@deepseek-ai/cordis'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store/client'
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type {
   ISessions, SessionListState, SessionReference, SessionSummary,
@@ -220,6 +220,13 @@ class FakeWorkspaces implements IWorkspaces {
   unarchiveSession(sessionId: SessionId): Promise<void> {
     this.unarchiveCalls.push(sessionId)
     return this.onUnarchive(sessionId)
+  }
+
+  readonly archiveAllCalls: WorkspaceId[] = []
+  onArchiveAll: IWorkspaces['archiveAllSessions'] = async () => []
+  archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[]> {
+    this.archiveAllCalls.push(workspaceId)
+    return this.onArchiveAll(workspaceId)
   }
 
   pinSession(sessionId: SessionId): Promise<void> {

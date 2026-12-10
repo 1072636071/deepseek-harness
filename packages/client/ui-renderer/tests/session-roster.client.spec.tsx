@@ -13,9 +13,9 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
   FactoryComponentPropsOf, HostObservable, PropsRenderFactories, PropsRenderSlots,
   PropsRuntime, SnapshotSelectorHook,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     'sroster.panel': { kind: 'single'; scope: 'session' }
     'sroster.factory-panel': { kind: 'single'; scope: 'session' }

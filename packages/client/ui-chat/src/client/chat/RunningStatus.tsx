@@ -1,6 +1,6 @@
 /** Running Turn clock isolated from the transcript's render cycle. */
 import { memo, useEffect, useState } from 'react'
-import { TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { LocaleId } from '@deepseek-ai/dsh-client-locale/client'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import { pickDeepDivingPhrase } from '../locale.ts'
