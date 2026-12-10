@@ -168,13 +168,27 @@ for (const [name, spec] of Object.entries(profile.dependencies ?? {})) {
 | 检查 | 结果 |
 | --- | --- |
 | 第 4 节步骤 1（基线 + peer 表） | 宿主基线 `cordis` 4.2.0-alpha.3 / `schemastery` 3.20.0-alpha.3 / `dsh-*` 0.2.3-alpha.4；按第 4 节脚本实跑 11 台 link 插件，判定行全 `OK`（第 2 节 peer 表已按本轮实见更新） |
-| 第 4 节步骤 2（逐台构建与自测） | 本轮未跑：改名与删除都发生在宿主内部实现，插件侧只用到客户端类型（`dsh-web-ui-jx` 的 9 个 peer 全是 type-only 结构子集）；需要时按步骤 2 原样补跑 |
-| 第 4 节步骤 3/4/5（重启、挂载、新会话） | 未执行：同第 8 节，本机 pnpm 布局尚未产出可穿越的 tsdown 运行时产物 |
+| 第 4 节步骤 2（逐台构建与自测） | 已对 `dsh-agent-studio` 实跑（本轮唯一需要改代码的插件）：`pnpm build` 三半区全绿，`pnpm test` 132 个测试文件里 94 个通过、38 个失败，根因是测试基建仍在用宿主 0.2.3 已删的 `Session.create`（见下方「插件侧待办 3」） |
+| 第 4 节步骤 3/4/5（重启、挂载、新会话） | 已执行：`pnpm run build:artifacts` 8 道 gate 全绿（224s），`dsh --profile web --port 7099` 起服务后 12 台插件全部挂载、零 `did not activate` 告警；HTTP 404/401 之前的入口响应正常 |
 | 插件侧待办 | 两条，见下 |
 
 **待办 1：React 19 迁移（必须跟进，非可选）**。`docs/upgrade-guide/v0.2.3-alpha.2/react-19-client-runtime/guide.zh.md` 要求从宿主共享模块表导入 `react`/`react-dom` 的客户端插件把 `react`、`react-dom` 提到 `^19.3.1`，`@types/react`、`@types/react-dom` 提到 `~19.3`，并替换 `ReactDOM.render`、`findDOMNode`、字符串 ref、`element.ref`、无参 `useRef<T>()`、全局 `JSX` 命名空间等 React 18 写法。本机仍在 18 的两台：`dsh-agent-studio` 0.1.8（devDependencies `react ^18.3.1`、`@types/react ~18.3.31`）、`dsh-web-ui-jx` 0.1.0（`react ^18.2.0`、`@types/react ~18.3.1`，其子包 `dsh-session-bubble`、`dsh-session-bubble-plugin` 的 peer 也是 `^18.2.0`）。
 
 **待办 2：客户端 standard props 扩容后的写法**。0.2.3 给 `GlobalStandardProps` 增了 `useMediaQuery`、`useMobile`、`useDocumentPortal`、`useDocumentViewport`、`useTheme`；`SessionStatus` / `SessionStatusSnapshot` 迁到 `dsh-client-ui-session-status/client`；`contextMenu.button` 的 `className` 换成 `size: 'row'`（另可选 `opener`）；`IWorkspaces` 新增 `archiveAllSessions`（必需成员，测试替身要实现）。自研插件里凡自造 slot props、手写 standard props 字面量、替换 `contextMenu.button` 或 mock `IWorkspaces` 的地方都要跟着改；本机 11 台目前只 `dsh-web-ui-jx` 触碰客户端包，且都是 type-only import，暂未受这组改动影响。
+
+**待办 3：`dsh-agent-studio` 已改代码（本轮修复），其测试基建待迁移**。0.2.3 把三处插件可见面挪了位置，`dsh-agent-studio` 三处都是**运行时才炸**（类型检查当时还绿，因为 `Ctx` 带 `[key: string]: unknown` 索引签名）：
+
+| 现象 | 宿主 0.2.3 的新位置 | 改法 |
+| --- | --- | --- |
+| `SyntaxError: The requested module '@deepseek-ai/dsh-session' does not provide an export named 'appendPluginRecord'` | `@deepseek-ai/dsh-session-store` | `src/host/team/journal.ts` 的 import 换包；`package.json` 增 `@deepseek-ai/dsh-session-store` |
+| `TS2307: Cannot find module '@deepseek-ai/dsh-llm/brand'` | `@deepseek-ai/dsh-llm` 根入口（`export * from './brand.ts'`） | `src/host/team/activity.ts`、`types.ts` 的 import 去子路径 |
+| `Error: cannot get property "root" without inject` | 实例属性 `ctx.root` 已删，只剩符号键 `Context.root` | 新增 `src/host/slot.ts` 的 `rootContext(ctx)`（`ctx[Context.root]`），`index.ts` 30 处、`api.ts` 4 处调用点改走它 |
+
+另有一个**发布包陷阱**：`@deepseek-ai/dsh-llm@0.2.3-alpha.4` 把 `@deepseek-ai/dsh-error` 声明成 peer（`0.2.3-alpha.4`），但该包 dist-tag `latest` 停在 `0.2.2-rc.2`，`npm view @deepseek-ai/dsh-error version` 会返回 0.2.2-rc.2；插件仓按 `>=0.2.2-rc.2` 装到 dsh-llm 0.2.3 后，`lib/index.js` 里 `import { HarnessError } from '@deepseek-ai/dsh-error'` 直接 `Cannot find package`。必须显式 `pnpm add @deepseek-ai/dsh-error@0.2.3-alpha.4`（或写进 pnpm overrides），否则整套 host 用例在收集阶段就挂。
+
+测试基建未迁移：`tests/team/host.ts` 仍调 `Session.create(SessionId(id), undefined, {...})`，而 0.2.3 的会话只能由 `dsh-session-store` 的 `createLiveSession(ctx, options)` 建（需 `ctx.sessions` 与 `ctx.sessionData` 在场）。这就是 38 个测试文件（`tests/team/*`、`tests/capability/*`）失败的共同根因，属独立迁移工单，不在本轮范围。
+
+React 19 复查的实测结论（比清单更乐观）：两台插件都把 `react`/`react/jsx-runtime`/`react-dom` 交给宿主共享模块表（`dsh-agent-studio/vite.shared.ts` 的 `EXTERNAL_MODULES`、`dsh-web-ui-jx` 的 `scripts/client-build-preset.mjs` 同一契约），且用 ripgrep 扫全部 `*.ts`/`*.tsx`：`ReactDOM.render(`/`hydrate(`、`findDOMNode`、`createFactory`、`.defaultProps=`、`contextTypes:`、`propTypes:`、`unmountComponentAtNode`、字符串 `ref="`、`element.ref` **零命中**。所以运行时用宿主注入的 React 19 不会撞移除 API；剩下的只是清单层把 `react`/`react-dom`/`@types/*` 版本号对齐到 19.3（纯类型面，等各自下次发版时一并做）。
 
 两台 npm 装机 fork 无判定项变化：`@liustack/modsearch` 5.10.12 无 `engines.dsh`、无 `dsh-*` peer；`@michengai/dsh-archive-manager` 1.2.8 的 `engines.dsh= >=0.2.0-rc.1 <0.3.0-0` 与 15 个 `dsh-*` peer 同范围，均满足。
 
