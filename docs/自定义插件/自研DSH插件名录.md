@@ -163,7 +163,7 @@ for (const [name, spec] of Object.entries(profile.dependencies ?? {})) {
 
 ## 9. 0.2.3-alpha.4 复查结论（2026-12-10）
 
-宿主从 0.2.2-rc.3 升到 0.2.3-alpha.4（合并上游 tag `dsh-v0.2.3-alpha.4`，merge-base `38a6a5c9`，98 处冲突逐条裁决）。这是带破坏性改动的小版本：删除 `packages/session/tool-working-directory`；`tool-executor-native` 改名 `tool-registry-native`；`ToolsService.schemas()` 移除（改 `getAll()`）；会话构造迁到 `dsh-session-store` 的 `createLiveSession`；客户端运行时从 React 18.3 升到 **React 19.3**（DSH 不再支持 React 18）；客户端包根入口不再导出类型，一律走 `/client` 子路径。
+宿主从 0.2.2-rc.3 升到 0.2.3-alpha.4（合并上游 tag `dsh-v0.2.3-alpha.4`，98 处冲突逐条裁决）。这是带破坏性改动的小版本：删除工作目录工具包 `tool-working-directory`；`tool-executor-native` 改名 `tool-registry-native`；`ToolsService.schemas()` 移除（改 `getAll()`）；会话构造迁到 `dsh-session-store` 的 `createLiveSession`；客户端运行时从 React 18.3 升到 **React 19.3**（DSH 不再支持 React 18）；客户端包根入口不再导出类型，一律走 `/client` 子路径。
 
 | 检查 | 结果 |
 | --- | --- |

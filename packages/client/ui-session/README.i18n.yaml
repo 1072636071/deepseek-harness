@@ -3,11 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-session/README.md
 /:
-  en: cb3f91d54eee30e5
-  zh: cb3f91d54eee30e5
-/description-react-and-slot-adapters-for-session-controller-lists-interaction-state-and-per-session-context-kind-package-reference:
-  en: 06e3cf3b31661d3b
-  zh: 4baf71f4291d24a4
+  en: af287bddb3c67f95
+  zh: 162d447352ac8366
 /deepseek-ai-dsh-client-ui-session:
   en: 22464c74746de6c2
   zh: 171a244a493a277e
@@ -15,8 +12,8 @@
   en: 164c245872687c87
   zh: 80ad1ecfbc78c3f5
 /deepseek-ai-dsh-client-ui-session/table-of-contents:
-  en: da83aac86abcb5d8
-  zh: 410a8ef1594e49a2
+  en: 3c8ec3176656ae34
+  zh: 67582a0c31b67532
 /deepseek-ai-dsh-client-ui-session/access-hooks:
   en: d539b6d77d3a9a56
   zh: 00fa146dab1cb9d6
@@ -33,5 +30,5 @@
   en: 61ef65087e3d4ac8
   zh: 01b38db2957f9096
 /deepseek-ai-dsh-client-ui-session/known-limitations-and-deferred-work/dev-note:
-  en: 34651d247c0d1bba
-  zh: 86522cb525d85ef7
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

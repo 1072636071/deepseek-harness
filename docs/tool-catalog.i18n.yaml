@@ -9,8 +9,8 @@
   en: 066f9812e4654a0e
   zh: 856d14e1884d4efe
 /tool-schema-catalog/tool-package-map:
-  en: 2926d5d05ee11830
-  zh: 128c3180c57295e4
+  en: 3bb315b9d4e3fd0d
+  zh: 26afbc6c5189c1d5
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -111,7 +111,7 @@
   en: 408ff0a5189bd7ec
   zh: 408ff0a5189bd7ec
 /tool-schema-catalog/deepseek-ai-dsh-tool-bash/bash:
-  en: e06cdcaf38406fcb
+  en: 96b2fd0d25a2d3ea
   zh: 491d708f0d55fce4
 /tool-schema-catalog/deepseek-ai-dsh-tool-document:
   en: aa478f8af83beda6
@@ -309,7 +309,7 @@
   en: 1fa8a23ffccd029f
   zh: 5d1b9d618976d580
 /tool-schema-catalog/deepseek-ai-dsh-tool-subagent/subagent:
-  en: 9912eeda5bc40b43
+  en: ea97c498b233aadc
   zh: 0cb70f9a0d923bee
 /tool-schema-catalog/deepseek-ai-dsh-tool-subagent-control:
   en: ab82e130c3413f04
@@ -321,7 +321,7 @@
   en: c2a47635c43913a4
   zh: 39880ac5f8dbf032
 /tool-schema-catalog/deepseek-ai-dsh-tool-subagent-control/send-message:
-  en: b53326fedeab850d
+  en: d0a93f7f5d1922f2
   zh: ecb75b6ce31da009
 /tool-schema-catalog/deepseek-ai-dsh-tool-subagent-control/wait-agent:
   en: 4b95d11b610d34ca
@@ -357,8 +357,14 @@
   en: dea62d26fb18ff68
   zh: dea62d26fb18ff68
 /tool-schema-catalog/deepseek-ai-dsh-tool-todo/todo-write:
-  en: 5cc19600afcd3e98
-  zh: 3740c4a584cde8a5
+  en: db6b467470b45dea
+  zh: 28532852f9d39d72
+/tool-schema-catalog/deepseek-ai-dsh-tool-workspace:
+  en: dd01d5088034028e
+  zh: dd01d5088034028e
+/tool-schema-catalog/deepseek-ai-dsh-tool-workspace/workspace-list:
+  en: 3126daad5859803f
+  zh: 6415c6a69c24d038
 /tool-schema-catalog/deepseek-ai-dsh-experimental-tool-worktree:
   en: d5f5679abe86e316
   zh: d5f5679abe86e316
@@ -372,7 +378,7 @@
   en: bb38a9d29f46563c
   zh: bb38a9d29f46563c
 /tool-schema-catalog/deepseek-ai-dsh-tool-workflow/workflow:
-  en: fdd667cfe21481e8
+  en: 35bdeaae0986e597
   zh: 88864d3b958398a4
 /tool-schema-catalog/deepseek-ai-dsh-tool-workspace-dependencies:
   en: 96bffc40b80df4b8

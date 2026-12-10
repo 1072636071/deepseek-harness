@@ -78,7 +78,7 @@ export interface SessionRetainInfo {
 
 ### 最近访问会话 `recentViews`
 
-ui-workspace 的 [navigation](../../../../packages/client/ui-workspace/src/client/navigation.ts) 持有一个 [`RecentSessionViews`](../../../../packages/client/ui-workspace/src/client/recent-views.ts)，为每个最近访问会话持有一条 `recentViews` 引用。
+ui-workspace 的 [navigation](../../../../packages/client/ui-workspace/src/client/navigation.ts) 持有一个 `RecentSessionViews`（仅上游 0.2.3：本 fork 保留自己的 Workspace 行，不带最近访问列表），为每个最近访问会话持有一条 `recentViews` 引用。
 
 它的状态只记录用户做过什么：Session 离开主视图的顺序，以及主视图当前显示的 Session。一个幂等的 `sync()` 根据这些状态和当前的 Session 列表、Workspace 列表与 Session UI 状态算出应持有的 Session，先 retain 缺少的，再释放其余的。导航在 retain 新的 `mainView` 引用之后、释放上一个之前调用 `show(sessionId)`；Session 列表、Workspace 列表和状态变化时调用 `sync()`。retain 会同步发布 Session 列表，因此重入的 `sync()` 只标记状态已变化，正在执行的一轮会重复，直到选择稳定。
 
@@ -129,4 +129,4 @@ ui-workspace 的 [navigation](../../../../packages/client/ui-workspace/src/clien
 - [reference-ownership.client.spec.ts](../../../../packages/api/session-controller/tests/reference-ownership.client.spec.ts) 覆盖按子要素与连接计数、不建立连接地持有 Session、最后一个保留连接的引用释放后断开、最后一个子要素释放后缓冲更早页，以及计数随 generation 退役与根释放结束；[session.client.spec.ts](../../../../packages/api/session-controller/tests/session.client.spec.ts) 覆盖缓冲页翻页、Turn 跳转、缓冲页用完后的 Host 分页、实时增长后再次缓冲，以及断开后重新连接。
 - [conversation-registry.client.spec.ts](../../../../packages/client/ui-conversation/tests/conversation-registry.client.spec.ts) 覆盖释放时丢弃折叠、保留时同步折叠一次、与持续跟随结果一致、未跟随期间的激活与注册表变化、分发中途的释放、被取消的 rAF 发布、折叠失败，以及首次折叠失败不残留订阅；[draft-attachment-retention.client.spec.ts](../../../../packages/client/ui-conversation/tests/draft-attachment-retention.client.spec.ts) 覆盖 `draft` 引用、其释放、被移除的 Session 与卸载标记。
 - [quota-notice.client.spec.tsx](../../../../packages/client/ui-chat/tests/quota-notice.client.spec.tsx) 覆盖 quota 提示只在子要素被保留时发布。
-- [recent-views.client.spec.ts](../../../../packages/client/ui-workspace/tests/recent-views.client.spec.ts) 与 [workspaces-service.client.spec.ts](../../../../packages/client/ui-workspace/tests/workspaces-service.client.spec.ts) 覆盖关注与置顶规则、retain 期间的同步重入、主视图 Session 不计数、淘汰后不自动回来、配置、由列表变化驱动的对账，以及经由同一 generation 切回最近访问会话且不重新打开历史。
+- [workspaces-service.client.spec.ts](../../../../packages/client/ui-workspace/tests/workspaces-service.client.spec.ts) 覆盖关注与置顶规则、retain 期间的同步重入、主视图 Session 不计数、淘汰后不自动回来、配置、由列表变化驱动的对账，以及经由同一 generation 切回最近访问会话且不重新打开历史。

@@ -14,9 +14,9 @@ const kitRepositoryUrl = new RegExp(`\\bgithub\\.com/${organization}/libreoffice
 // Decimal-only tokens collide with sizes, counts, and version components; see docs/AGENTS.md#repository-references.
 const commitCandidate = /(?<![a-z0-9])(?=[\da-f]{0,39}[a-f])[\da-f]{7,40}(?![a-z0-9])/gi
 // Vendored and frozen sources are sealed; local agent scratch holds work product and local memory.
-const excludedPrefixes = ['vendor/', '.agents/notes/archived/', '.scratch/', '.workbuddy/']
+const excludedPrefixes = ['vendor/', '.agents/notes/archived/', '.scratch/', '.workbuddy/', '.memory/', '.mzg/', 'undefined/']
 // Lockfiles record artifact digests and sizes; a hex token that names a commit is not a reference.
-const excludedFiles = ['python/sdk/uv.lock']
+const excludedFiles = ['python/sdk/uv.lock', '.temp-test-all.log']
 const gitOutputLimit = 64 * 1024 * 1024
 // One 41-byte line per object; 1.2 million objects produce about 49 MiB.
 const objectListingLimit = 1024 * 1024 * 1024

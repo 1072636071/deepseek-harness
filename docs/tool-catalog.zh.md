@@ -54,6 +54,7 @@
 | `@deepseek-ai/dsh-tool-jobs` | `job_kill`、`job_list`、`job_output` | `ctx.tools`、`ctx.jobs`、`ctx.systemPrompt` | `tool/call`、`tool/result`、`user/message via agent.inject() for background completion notices` | - | 与任务种类无关的后台任务控制器：后台 bash 命令与 PTY 发送 都通过相同的 3 个工具读取、列出和终止。加载该插件会挂接控制器，从而启用生产方的 `ctx.jobs.start()`。 |
 | `@deepseek-ai/dsh-tool-agent-team` | `team_task_create`, `team_task_get`, `team_task_list`, `team_task_update` | `ctx.tools`, `ctx.systemPrompt`, `ctx.agentTeams`, `ctx.subagents`, `an exact live Team member Agent` | `tool/call`, `team/task`, `tool/result` | - | 四个任务板工具共享 subagent 树的根 Session。在根 Session 开启 Team 模式，会在标准 subagent 委派和控制工具之外增加任务板指导。标准 subagent 控制工具提供必需身份，不受 Team 模式影响；其结果汇报要求仅在 Team 模式关闭时出现。 |
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`、`owning Agent session` | `tool/call`、`todo/write`、`tool/result` | - | todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。 |
+| `@deepseek-ai/dsh-tool-workspace` | `workspace_list` | `ctx.tools`, `ctx.workspaceRegistry` | `tool/call`, `tool/result` | - | workspace_list 只读：它按注册顺序枚举持久工作区注册表，可选附带每个工作区的会话 id 列表和实时目录状态。它从不创建、删除、重命名或改动任何目录。 |
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | 在 Web 和 Desktop 上通过变更请求与工作树组合包启用；其他 profile 可以选择独立组合包。`enter_worktree` 把 Session 移入名称在它所在检出的池中选中的工作树，没有同名工作树时在现有写权限下从固定的本地提交创建新分支与检出目录。`exit_worktree` 把 Session 送回它来自的检出目录；分支与检出目录保留。 |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
@@ -926,7 +927,7 @@ PTC 根注册表只向模型公开 run_code，并在生成的 TypeScript SDK 中
   "properties": {
     "description": {
       "type": "string",
-      "description": "Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: \"ls\" → \"List files in current directory\"; \"git status\" → \"Show working tree status\"; \"npm install\" → \"Install package dependencies\"."
+      "description": "What this command does, active voice, 5-10 words (shown in the UI). Example: \"ls\" → \"List files in current directory\"."
     },
     "command": {
       "type": "string",
@@ -938,7 +939,7 @@ PTC 根注册表只向模型公开 run_code，并在生成的 TypeScript SDK 中
     },
     "workdir": {
       "type": "string",
-      "description": "Working directory for this command. Defaults to the session workspace; a relative path is resolved against it."
+      "description": "Working directory; defaults to the session workspace. Relative paths resolve against it."
     },
     "run_in_background": {
       "type": "boolean",
@@ -1139,7 +1140,7 @@ Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；
   "properties": {
     "description": {
       "type": "string",
-      "description": "Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: \"ls\" → \"List files in current directory\"; \"git status\" → \"Show working tree status\"; \"Get-Process\" → \"List running processes\"."
+      "description": "What this command does, active voice, 5-10 words (shown in the UI). Example: \"ls\" → \"List files in current directory\"."
     },
     "command": {
       "type": "string",
@@ -1151,7 +1152,7 @@ Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；
     },
     "workdir": {
       "type": "string",
-      "description": "Working directory for this command. Defaults to the session workspace; a relative path is resolved against it."
+      "description": "Working directory; defaults to the session workspace. Relative paths resolve against it."
     },
     "run_in_background": {
       "type": "boolean",
@@ -2949,6 +2950,34 @@ subagent_oar 工具在为外部提供方配置的别名之间选择。本目录�
 来源：[`packages/todo/tool-todo/src/index.ts`](../packages/todo/tool-todo/src/index.ts)
 
 todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。
+
+<a id="deepseek-aidsh-tool-workspace"></a>
+
+## `@deepseek-ai/dsh-tool-workspace`
+
+### `workspace_list`
+
+按注册顺序列出工作区注册表里的每个工作区：标题、规范路径与会话数量。工作区是「已有目录之上的注册表记录」，带标题和它的会话，不是文件系统目录列举。跨工作区任务之前，用它查到另一个工作区的规范路径。只读：它从不创建、删除、重命名或改动任何工作目录。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "includeSessions": {
+      "type": "boolean",
+      "description": "Include each workspace's session ids. Defaults to false."
+    },
+    "checkMissing": {
+      "type": "boolean",
+      "description": "Check every workspace directory on disk and report status ok or missing-dir. Defaults to false."
+    }
+  }
+}
+```
+
+Source: [`packages/workspace/tool-workspace/src/index.ts`](../packages/workspace/tool-workspace/src/index.ts)
+
+workspace_list 只读：它按注册顺序枚举持久工作区注册表，可选附带每个工作区的会话 id 列表和实时目录状态。它从不创建、删除、重命名或改动任何目录。
 
 <a id="deepseek-aidsh-experimental-tool-worktree"></a>
 
