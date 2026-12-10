@@ -90,6 +90,11 @@
     - id: workspace
       name: '@deepseek-ai/dsh-workspace'
 
+    # Lists the durable workspace registry for the model; kept beside the
+    # registry row so no profile can mount a row that only stays pending.
+    - id: tool-workspace
+      name: '@deepseek-ai/dsh-tool-workspace'
+
     - id: schedule
       name: '@deepseek-ai/dsh-schedule'
       inject: [sdkSessionActivation]

@@ -97,6 +97,12 @@
     - id: workspace
       name: '@deepseek-ai/dsh-workspace'
 
+    # Lists the durable workspace registry for the model. Paired with the
+    # `dsh-workspace` row above rather than sitting in the base layer: a profile
+    # without the registry (headless, sdk-minimal) would leave it pending.
+    - id: tool-workspace
+      name: '@deepseek-ai/dsh-tool-workspace'
+
     - id: session-reference
       name: '@deepseek-ai/dsh-session-reference'
 
