@@ -886,4 +886,27 @@ describe('JsonlSessionPersistence: encoding selection', () => {
     await handle.close()
     expect((await readdir(sessionDir(root, header.cwd, header.id))).some(name => name.endsWith('.jsonl.zstd'))).toBe(false)
   })
+
+  it('skips one Session directory holding an artifact of the other compression mode', async () => {
+    const root = await freshRoot()
+    const ctx = await mount(root)
+    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
+    const healthy = meta('healthy-zstd', '/proj')
+    await writeLog(ctx.sessionPersistence, healthy, oneTurnLog())
+    const stray = meta('stray-raw', '/proj')
+    const strayDir = sessionDir(root, stray.cwd, stray.id)
+    await mkdir(strayDir, { recursive: true })
+    await writeFile(
+      generationLogPath(root, stray.cwd, stray.id, 4, 'none'),
+      JSON.stringify(toHeaderLine(stray)) + '\n',
+    )
+
+    // One stray artifact hides only its own Session; every healthy Session still lists.
+    expect((await ctx.sessionPersistence.list()).map(snapshot => snapshot.header.id)).toEqual([healthy.id])
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0]?.[0])).toContain(JSON.stringify(strayDir))
+    expect(String(warn.mock.calls[0]?.[0])).toContain('uses .jsonl')
+    // Addressing that Session directly still reports the precise mismatch.
+    await expect(ctx.sessionPersistence.open(stray.id, 'read')).rejects.toThrow(/uses \.jsonl/)
+  })
 })

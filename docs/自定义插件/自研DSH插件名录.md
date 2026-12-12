@@ -190,8 +190,33 @@ for (const [name, spec] of Object.entries(profile.dependencies ?? {})) {
 
 React 19 复查的实测结论（比清单更乐观）：两台插件都把 `react`/`react/jsx-runtime`/`react-dom` 交给宿主共享模块表（`dsh-agent-studio/vite.shared.ts` 的 `EXTERNAL_MODULES`、`dsh-web-ui-jx` 的 `scripts/client-build-preset.mjs` 同一契约），且用 ripgrep 扫全部 `*.ts`/`*.tsx`：`ReactDOM.render(`/`hydrate(`、`findDOMNode`、`createFactory`、`.defaultProps=`、`contextTypes:`、`propTypes:`、`unmountComponentAtNode`、字符串 `ref="`、`element.ref` **零命中**。所以运行时用宿主注入的 React 19 不会撞移除 API；剩下的只是清单层把 `react`/`react-dom`/`@types/*` 版本号对齐到 19.3（纯类型面，等各自下次发版时一并做）。
 
-两台 npm 装机 fork 无判定项变化：`@liustack/modsearch` 5.10.12 无 `engines.dsh`、无 `dsh-*` peer；`@michengai/dsh-archive-manager` 1.2.8 的 `engines.dsh= >=0.2.0-rc.1 <0.3.0-0` 与 15 个 `dsh-*` peer 同范围，均满足。
+两台 npm 装机 fork 无判定项变化：`@liustack/modsearch` 5.10.12 无 `engines.dsh`、无 `dsh-*` peer；`@michengai/dsh-archive-manager` 1.2.8 的 `engines.dsh= >=0.2.0-rc.1 <0.3.0-0` 与 15 个 `dsh-*` peer 同范围，均满足。（2026-12-10 20:09 该插件已升到 **1.6.0**，`engines.dsh` 仍为同一范围，peer 同范围；1.5.4 的 changelog 明确写了与 `0.2.3-alpha.4` 的对齐。）
 
 两处判据修正：兼容性判定读 `packages/boot/app-boot/src/plugin-compatibility.ts`，该包名是 `@deepseek-ai/dsh-app-boot`（不存在 `@deepseek-ai/dsh-boot-app-boot`，第 4 节脚本「宿主基线」里那行恒为 absent，不影响判定）；`dsh-providers-hub` 的 `engines.dsh` 已含 `^0.2.3-0` 段，0.2.3 预发布因此直接判定通过。
 
 宿主侧本轮：合并后 `pnpm run typecheck` 五道 gate 全绿（Host Typert、host 编译面、client 编译面、host 聚合、client 聚合）。安装必须显式 `--registry=https://registry.npmmirror.com`：仓库内 `pnpm config get registry` 是官方源，官方源在本机反复 `UND_ERR_DESTROYED` 中断（首次 1h8m 失败，换镜像后成功）。
+
+## 10. 运行期事故：一条 header-only 会话产物拖垮工作区注册表（2026-12-11）
+
+浏览器控制台在启动后反复出现 `archive-manager: load favorites failed, will retry Error: client api: workspaceRegistry/favoriteSessions failed: transport failure for /api/workspaceRegistry/favoriteSessions: HTTP 404`，重试 3 次后 `favorites failed to initialize after retries`。
+
+**根因不在插件，在工作区注册表。** 把 `pnpm start:web` 的 stderr 落盘后才看到真正的第一现场：
+
+```
+dsh: warning: 9 entries did not activate
+workspace (@deepseek-ai/dsh-workspace): Error: session artifact
+  "...\--E-work-ai-sp-dsh-agent-studio--\session-1edeefbc-...\session.v4.jsonl"
+  uses .jsonl, but this backend is configured for compression "zstd"
+ui-workspace-archive-manager (@michengai/dsh-archive-manager): pending (waiting for service: workspaceRegistry)
+```
+
+触发物是会话目录里一个 208 字节、只有 header 行的 `session.v4.jsonl`（2026-12-11 08:38 解码操作的副产物，同目录真实日志是 1.87 MB 的 `session.v4.jsonl.zstd`）。`session-persistence-jsonl` 的列举遇到同目录的对侧编码产物直接抛 `encoding mismatch`，整个 `workspace` 行 init 失败，于是 9 台依赖 `workspaceRegistry` 的插件全部停在 pending——插件的扩展 Remote（`workspaceRegistry/favoriteSessions` 等 14 个方法）因此在客户端一侧表现为 404。
+
+**现场处置**：把 header-only 文件移到 `~/.dsh/sessions-quarantine/2026-12-11-session-1edeefbc/session.v4.jsonl.bak-header-only`（移动不删除），重启 `pnpm start:web`；启动日志零 `did not activate`，带 token 实测 `POST /api/workspaceRegistry/favoriteSessions` 返回 `{"ok":true,"value":{"favoriteSessionIds":[]}}`。
+
+**代码修复**（`packages/session/session-persistence-jsonl`）：列举改成按目录容错。`selectGenerationInDirectory` 把对侧编码产物作为 `mismatchedPath` 返回，`listGenerations` 跳过该目录并 `ctx.logger.warn` 一行（消息里带目录与产物路径）；只有当根内不再剩下任何已配置编码的 generation 时才抛 `encoding mismatch`，所以「整根配错压缩模式」依旧大声失败，不会退化成「空库」。定向 `open()/stat()` 仍严格拒绝（`resolveGenerationInDirectory` 保留 throw 语义）。用例：`tests/zstd.spec.ts` 的 `skips one Session directory holding an artifact of the other compression mode`。
+
+**可复用的诊断动作**：
+1. `Get-ChildItem ~/.dsh/sessions -Recurse -Filter "session.v*.jsonl"` —— 正常应 0 条（全部是 `.jsonl.zstd`），非 0 即可疑。
+2. 启动告警只有 stderr 有：`node --import tsx/esm apps/cli/src/bin.ts web 2> web.err.log`；`did not activate` 与 `pending (waiting for service: ...)` 都只出现在这里。
+3. 判断是插件版本问题还是宿主启动问题，用「同 profile + 独立 `DSH_HOME` 另起一实例」对比：新 `DSH_HOME` 里没有历史会话产物，端点会返回 200——差异就落在会话数据上，而不是代码。

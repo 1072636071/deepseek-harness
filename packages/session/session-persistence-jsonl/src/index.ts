@@ -630,7 +630,10 @@ export class JsonlSessionPersistence extends SessionPersistence {
 
   /**
    * List every stored session visible to this process: materialized artifacts
-   * plus this process's created-but-unmaterialized sessions.
+   * plus this process's created-but-unmaterialized sessions. A Session
+   * directory holding an artifact of the other compression mode is skipped with
+   * a warning; when it is the root's only content, listing fails with that
+   * mismatch instead.
    * @param options - optional cancellation.
    * @returns one snapshot per session, in no promised order.
    */
@@ -1181,13 +1184,33 @@ export class JsonlSessionPersistence extends SessionPersistence {
     }
   }
 
-  /** Enumerate selected physical generations without interpreting their headers or bodies. */
+  /**
+   * Enumerate selected physical generations without interpreting their headers
+   * or bodies. A Session directory holding an artifact of the other compression
+   * mode is skipped with a warning, so one stray artifact hides only its own
+   * Session; a root whose every artifact is the other encoding still fails with
+   * that mismatch, because an empty listing must not misreport a wrong mode.
+   * @param signal - optional cancellation.
+   * @returns the selected generations in traversal order.
+   */
   private async listGenerations(signal?: AbortSignal): Promise<ResolvedJsonlGeneration[]> {
-    const selected = await this.mapSessionDirectories((dir) => {
+    const mismatched: Array<{ readonly dir: string; readonly path: string }> = []
+    const selections = await this.mapSessionDirectories(async (dir) => {
       signal?.throwIfAborted()
-      return this.resolveGenerationInDirectory(dir, signal)
+      const selection = await this.selectGenerationInDirectory(dir, signal)
+      if (selection.mismatchedPath === undefined) return selection.selected
+      mismatched.push({ dir, path: selection.mismatchedPath })
+      return undefined
     }, signal)
-    return selected.filter(source => source !== undefined)
+    const generations = selections.filter(source => source !== undefined)
+    if (generations.length === 0) {
+      const only = mismatched[0]
+      if (only !== undefined) throw this.encodingMismatch(only.path)
+    }
+    for (const { dir, path } of mismatched) {
+      this.ctx.logger.warn(`${name}: skipped Session directory ${JSON.stringify(dir)}: ${this.encodingMismatch(path).message}`)
+    }
+    return generations
   }
 
   /**
@@ -1673,20 +1696,35 @@ export class JsonlSessionPersistence extends SessionPersistence {
     dir: string,
     signal?: AbortSignal,
   ): Promise<ResolvedJsonlGeneration | undefined> {
+    const { selected, mismatchedPath } = await this.selectGenerationInDirectory(dir, signal)
+    if (mismatchedPath !== undefined) throw this.encodingMismatch(mismatchedPath)
+    return selected
+  }
+
+  /**
+   * Resolve one Session directory's generation, reporting an artifact of the
+   * other compression mode to the caller instead of refusing the directory.
+   * @param dir - the Session directory to resolve.
+   * @param signal - optional cancellation.
+   * @returns the selected generation (absent when the directory holds none) and
+   *   the path of the highest opposite-encoding generation, when present.
+   */
+  private async selectGenerationInDirectory(
+    dir: string,
+    signal?: AbortSignal,
+  ): Promise<{ readonly selected: ResolvedJsonlGeneration | undefined; readonly mismatchedPath: string | undefined }> {
     signal?.throwIfAborted()
     let entries: Dirent[]
     try {
       entries = await readdir(dir, { withFileTypes: true })
     } catch (error: unknown) {
-      if (isENOENT(error)) return undefined
+      if (isENOENT(error)) return { selected: undefined, mismatchedPath: undefined }
       throw error
     }
     signal?.throwIfAborted()
     const incompatible = latestGeneration(dir, entries, this.oppositeCompression())
-    if (incompatible !== undefined) throw this.encodingMismatch(incompatible.path)
     const latest = latestGeneration(dir, entries, this.compression)
-    if (latest === undefined) return undefined
-    return {
+    const selected = latest === undefined ? undefined : {
       sourcePath: latest.path,
       sourceVersion: latest.version,
       currentPath: join(
@@ -1694,6 +1732,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
         generationLogFilename(sessionFormatCatalog.currentVersion, this.compression),
       ),
     }
+    return { selected, mismatchedPath: incompatible?.path }
   }
 
   /** Find the unique authoritative generation for an id across project directories. */
@@ -1824,7 +1863,9 @@ export class JsonlSessionPersistence extends SessionPersistence {
 
   /**
    * Start the one root encoding check. Its traversal is a complete generation
-   * selection, which the listing that starts the check reuses.
+   * selection, which the listing that starts the check reuses. The traversal
+   * contains a single stray opposite-encoding artifact, so the check refuses a
+   * root only when no configured generation remains.
    * @returns the check and the selection it traversed.
    */
   private checkRootEncoding(): {
