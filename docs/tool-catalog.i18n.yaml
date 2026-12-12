@@ -9,8 +9,8 @@
   en: 066f9812e4654a0e
   zh: 856d14e1884d4efe
 /tool-schema-catalog/tool-package-map:
-  en: 3bb315b9d4e3fd0d
-  zh: 26afbc6c5189c1d5
+  en: d7b7af09ac0e6687
+  zh: 3017dfa744b120f4
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -111,7 +111,7 @@
   en: 408ff0a5189bd7ec
   zh: 408ff0a5189bd7ec
 /tool-schema-catalog/deepseek-ai-dsh-tool-bash/bash:
-  en: 96b2fd0d25a2d3ea
+  en: e06cdcaf38406fcb
   zh: 491d708f0d55fce4
 /tool-schema-catalog/deepseek-ai-dsh-tool-document:
   en: aa478f8af83beda6
@@ -186,14 +186,17 @@
   en: 3ba734ba7852cdd5
   zh: c6ce31ff2c195520
 /tool-schema-catalog/deepseek-ai-dsh-tool-fs-search/grep:
-  en: 9a28bc9ef4e9dff9
-  zh: b2de843325a6d284
-/tool-schema-catalog/deepseek-ai-dsh-tool-environment:
-  en: 10cf9c335bd582d6
-  zh: 10cf9c335bd582d6
-/tool-schema-catalog/deepseek-ai-dsh-tool-environment/change-host:
-  en: 3b7cafcb7ce7af83
-  zh: c14d35e0ecdb6bb3
+  en: 94f9f3628410e6da
+  zh: b160926d39f0eff3
+/tool-schema-catalog/deepseek-ai-dsh-tool-exec-host:
+  en: 855071f3adac8dec
+  zh: 855071f3adac8dec
+/tool-schema-catalog/deepseek-ai-dsh-tool-exec-host/change-host:
+  en: 56b74f7c87fb4d92
+  zh: af3ff12e5cfd433b
+/tool-schema-catalog/deepseek-ai-dsh-tool-exec-host/list-host:
+  en: 43aeacc505debef9
+  zh: 54f252ae4d65ee1b
 /tool-schema-catalog/deepseek-ai-dsh-tool-terminal:
   en: 77501c1b592b6a88
   zh: 77501c1b592b6a88
@@ -219,8 +222,8 @@
   en: 45676c90640a8237
   zh: 45676c90640a8237
 /tool-schema-catalog/deepseek-ai-dsh-terminal-panel/user-terminal-list:
-  en: cf8134d5a4b5205e
-  zh: 4c435304529c4fcd
+  en: 940d94871c24c4c2
+  zh: cfc8564ca79d79be
 /tool-schema-catalog/deepseek-ai-dsh-terminal-panel/user-terminal-read:
   en: 9eb7cfe5a529a229
   zh: ecf550e2ad8615cb
@@ -309,7 +312,7 @@
   en: 1fa8a23ffccd029f
   zh: 5d1b9d618976d580
 /tool-schema-catalog/deepseek-ai-dsh-tool-subagent/subagent:
-  en: ea97c498b233aadc
+  en: 9912eeda5bc40b43
   zh: 0cb70f9a0d923bee
 /tool-schema-catalog/deepseek-ai-dsh-tool-subagent-control:
   en: ab82e130c3413f04
@@ -321,7 +324,7 @@
   en: c2a47635c43913a4
   zh: 39880ac5f8dbf032
 /tool-schema-catalog/deepseek-ai-dsh-tool-subagent-control/send-message:
-  en: d0a93f7f5d1922f2
+  en: b53326fedeab850d
   zh: ecb75b6ce31da009
 /tool-schema-catalog/deepseek-ai-dsh-tool-subagent-control/wait-agent:
   en: 4b95d11b610d34ca
@@ -357,14 +360,8 @@
   en: dea62d26fb18ff68
   zh: dea62d26fb18ff68
 /tool-schema-catalog/deepseek-ai-dsh-tool-todo/todo-write:
-  en: db6b467470b45dea
-  zh: 28532852f9d39d72
-/tool-schema-catalog/deepseek-ai-dsh-tool-workspace:
-  en: dd01d5088034028e
-  zh: dd01d5088034028e
-/tool-schema-catalog/deepseek-ai-dsh-tool-workspace/workspace-list:
-  en: 3126daad5859803f
-  zh: 6415c6a69c24d038
+  en: 5cc19600afcd3e98
+  zh: 3740c4a584cde8a5
 /tool-schema-catalog/deepseek-ai-dsh-experimental-tool-worktree:
   en: d5f5679abe86e316
   zh: d5f5679abe86e316
@@ -378,7 +375,7 @@
   en: bb38a9d29f46563c
   zh: bb38a9d29f46563c
 /tool-schema-catalog/deepseek-ai-dsh-tool-workflow/workflow:
-  en: 35bdeaae0986e597
+  en: fdd667cfe21481e8
   zh: 88864d3b958398a4
 /tool-schema-catalog/deepseek-ai-dsh-tool-workspace-dependencies:
   en: 96bffc40b80df4b8
