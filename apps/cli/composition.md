@@ -74,8 +74,6 @@ flowchart LR
   cfg --> plugin_dsh_base_working_directory
   plugin_dsh_base_working_directory_context["working-directory-context<br/>@deepseek-ai/dsh-working-directory-context"]
   cfg --> plugin_dsh_base_working_directory_context
-  plugin_dsh_base_tool_workspace["tool-workspace<br/>@deepseek-ai/dsh-tool-workspace"]
-  cfg --> plugin_dsh_base_tool_workspace
   plugin_dsh_base_session_projection["session-projection<br/>@deepseek-ai/dsh-session-projection"]
   cfg --> plugin_dsh_base_session_projection
   plugin_dsh_base_agent_preset_registry["agent-preset-registry<br/>@deepseek-ai/dsh-agent-preset-registry"]
@@ -255,7 +253,6 @@ flowchart LR
 | `session-query-sqlite` | `@deepseek-ai/dsh-session-query-sqlite` |
 | `working-directory` | `@deepseek-ai/dsh-working-directory` |
 | `working-directory-context` | `@deepseek-ai/dsh-working-directory-context` |
-| `tool-workspace` | `@deepseek-ai/dsh-tool-workspace` |
 | `session-projection` | `@deepseek-ai/dsh-session-projection` |
 | `agent-preset-registry` | `@deepseek-ai/dsh-agent-preset-registry` |
 | `storage` | `@deepseek-ai/dsh-storage` |

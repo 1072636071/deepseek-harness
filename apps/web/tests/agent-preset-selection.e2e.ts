@@ -28,6 +28,7 @@ import { openPanelFromMore, openSettings,
   connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft,
 } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { checkpointRowsOf } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/agent-preset-selection', import.meta.url))
 const HERO_EXPECTED = join(SNAPSHOT_DIR, 'hero.expected.md')
@@ -486,7 +487,7 @@ it.each([false, true])('starts Creator from Plugins with Coding Tools=%s without
       .getAttribute('aria-pressed')).toBe('true')
     expect(await page.getByRole('dialog', { name: 'Add plugin', exact: true }).count()).toBe(0)
     expect(creator.session.header.agentPreset).toBe('cordis')
-    expect(scaffold.ctx.sessionProjections.checkpoint(creator.session).agentPreset?.val).toBe('cordis')
+    expect(checkpointRowsOf(scaffold.ctx, creator.session).agentPreset?.val).toBe('cordis')
     expect(scaffold.ctx.agentPresets.composedPreset(creator.ctx)).toBe('cordis')
     expect(scaffold.ctx.tools.getAll(creator).map(tool => tool.name))
       .toEqual(expect.arrayContaining(['cordis_inspect', 'plugin_manager']))
@@ -494,7 +495,7 @@ it.each([false, true])('starts Creator from Plugins with Coding Tools=%s without
     expect(creator.session.snapshotEvents().filter(event => event.type === 'agent-preset/selected')).toEqual([])
     expect(creator.session.snapshotEvents().some(event => event.type === 'user/message' || event.type === 'turn/start')).toBe(false)
     // The draft's blank keeps its preset and starts no turn.
-    expect(scaffold.ctx.sessionProjections.checkpoint(standard.session).agentPreset?.val).toBe('standard')
+    expect(checkpointRowsOf(scaffold.ctx, standard.session).agentPreset?.val).toBe('standard')
     expect(scaffold.ctx.agentPresets.composedPreset(standard.ctx)).toBe('standard')
     expect(standard.session.snapshotEvents().some(event => event.type === 'agent-preset/selected'
       || event.type === 'user/message' || event.type === 'turn/start')).toBe(false)
@@ -519,9 +520,9 @@ it.each([false, true])('starts Creator from Plugins with Coding Tools=%s without
     const reopened = scaffold.ctx.agents.get(standard.id)
     if (reopened === undefined) throw new Error('New Session did not keep the Standard blank live')
     expect(reopened.session.header.agentPreset).toBe('standard')
-    expect(scaffold.ctx.sessionProjections.checkpoint(reopened.session).agentPreset?.val).toBe('standard')
+    expect(checkpointRowsOf(scaffold.ctx, reopened.session).agentPreset?.val).toBe('standard')
     expect(scaffold.ctx.agentPresets.composedPreset(reopened.ctx)).toBe('standard')
-    expect(scaffold.ctx.sessionProjections.checkpoint(creator.session).agentPreset?.val).toBe('cordis')
+    expect(checkpointRowsOf(scaffold.ctx, creator.session).agentPreset?.val).toBe('cordis')
     await page.getByRole('button', { name: 'Standard mode', exact: true }).waitFor()
     expect(scaffold.ctx.settings.describe().find(row => row.ns === 'ui-settings')?.value).toMatchObject({ enabled: developerTools })
     expect(scaffold.ctx.agentPresets.defaultId).toBe('standard')

@@ -8805,9 +8805,6 @@ importers:
       '@deepseek-ai/dsh-api-workspace-controller':
         specifier: workspace:*
         version: link:../../api/workspace-controller
-      '@deepseek-ai/dsh-api-workspace-folders':
-        specifier: workspace:*
-        version: link:../../api/workspace-folders
       '@deepseek-ai/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
