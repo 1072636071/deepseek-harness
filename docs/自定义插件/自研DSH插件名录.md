@@ -2,13 +2,13 @@
 
 本机 DeepSeek Harness 装的自研插件台账：本地目录、git 地址（双上游列两处）、升级 DSH 后的检查步骤。根 [AGENTS.md](../../AGENTS.md) 的约定条目「Locally linked DSH plugins」与 [CODEBUDDY.md](../../CODEBUDDY.md) 约定里的同名条目规定升级后必查本文件第 2 节列出的插件。
 
-数据截至 2026-12-10（宿主 0.2.3-alpha.4 复查），取自 `C:\Users\jxc123\.dsh\profiles\web\package.json` 的 `dependencies`、`C:\Users\jxc123\.dsh\profiles\web\node_modules` 下的 junction 目标、各仓 `git remote -v`、npm 发布包的 `npm pack` 解包比对。0.2.2-rc.2 复查的逐台结论见第 7 节，0.2.2-rc.3 复查见第 8 节，0.2.3-alpha.4 复查见第 9 节。
+数据截至 2026-12-12（宿主 0.3.0-alpha.1 复查），取自 `C:\Users\jxc123\.dsh\profiles\web\package.json` 的 `dependencies`、`C:\Users\jxc123\.dsh\profiles\web\node_modules` 下的 junction 目标、各仓 `git remote -v`、npm 发布包的 `npm pack` 解包比对。0.2.2-rc.2 复查的逐台结论见第 7 节，0.2.2-rc.3 复查见第 8 节，0.2.3-alpha.4 复查见第 9 节，0.3.0-alpha.1 复查见第 11 节。
 
 ## 1. 范围与安装形态
 
 profile 只有 `web` 装了插件（`headless` 的依赖数为 0）。判据：`package.json` 依赖值以 `link:` 开头 = 自研本地直挂（第 2 节）；纯版本号 = npm 装机（第 3 节本队维护的 fork、第 5 节第三方）。
 
-11 个 `link:` 依赖各对应一个指向本地检出的 junction：`node_modules` 顶层 4 个（`dsh-agent-studio`、`dsh-providers-hub`、`dsh-web-ui-jx`、`win-shell-mcp`），`node_modules\@tdbm\` 作用域下 6 个，`node_modules\@local\` 作用域下 1 个。宿主基线版本（读自本检出的 `packages/*/*/package.json` 与 `vendor/*/package.json`）：`@deepseek-ai/cordis` 4.2.0-alpha.3、`@deepseek-ai/schemastery` 3.20.0-alpha.3、`@deepseek-ai/dsh-*` 0.2.3-alpha.4（2026-12-10 合并上游 tag dsh-v0.2.3-alpha.4；本机专有的 `dsh-api-workspace-folders`、`dsh-tool-workspace` 同版本号）。profile 的 `node_modules` 下没有 `@deepseek-ai` 作用域（宿主包由检出提供，见 `C:\Users\jxc123\.dsh\profiles\node_modules`），peer 对照要从检出取版本。
+12 个 `link:` 依赖各对应一个指向本地检出的 junction：`node_modules` 顶层 5 个（`dsh-agent-studio`、`dsh-providers-hub`、`dsh-web-ui-jx`、`dsh-prompt-pills`、`win-shell-mcp`），`node_modules\@tdbm\` 作用域下 6 个，`node_modules\@local\` 作用域下 1 个。宿主基线版本（读自本检出的 `packages/*/*/package.json` 与 `vendor/*/package.json`）：`@deepseek-ai/cordis` 4.2.0-alpha.4、`@deepseek-ai/schemastery` 3.20.0-alpha.4、`@deepseek-ai/dsh-*` 0.3.0-alpha.1（2026-12-12 合并上游 tag dsh-v0.3.0-alpha.1；本机专有的 `dsh-api-workspace-folders`、`dsh-tool-workspace` 同版本号）。profile 的 `node_modules` 下没有 `@deepseek-ai` 作用域（宿主包由检出提供，见 `C:\Users\jxc123\.dsh\profiles\node_modules`），peer 对照要从检出取版本。
 
 ## 2. link: 直挂本地检出（升级后逐台复查）
 
@@ -24,18 +24,20 @@ profile 只有 `web` 装了插件（`headless` 的依赖数为 0）。判据：`
 | `dsh-agent-studio` | `E:\work\ai-sp\dsh-agent-studio` | remote `team` = <https://cnb.cool/hanjiangxue_xiaoxiao/dsh-agent-team>（`main` 跟踪它）、`origin` = <https://github.com/thissensen/dsh-agent-studio.git>、`cnb` = <https://cnb.cool/hanjiangxue_xiaoxiao/dsh-agent-studio> |
 | `dsh-providers-hub` | `E:\work\ai-sp\deepseek-harness-codearts` | 本仓 <https://cnb.cool/hanjiangxue_xiaoxiao/deepseek-harness-codearts>；上游 remote `origin` = <https://gitee.com/iJetLi/deepseek-harness-codearts>（`master` 跟踪它）。包原名 `dsh-codearts-auth`（0.2.0-rc.11 起改名） |
 | `dsh-web-ui-jx` | `E:\work\sp\dsh-web-ui-jx` | 单上游 <https://cnb.cool/hanjiangxue_xiaoxiao/dsh-web-ui-jx>。非 fork：不引用 `dsh-web-ui` 任何包（该仓 `docs/adr/0001-dsh-bundle-plugin-not-skin.md`） |
+| `dsh-prompt-pills` | `E:\work\sp\dsh-web-ui-jx\packages\dsh-prompt-pills` | 同 `dsh-web-ui-jx` 仓的子包（0.3.0 复查时新增，`engines.dsh= >=0.2.2-rc.2`） |
 | `win-shell-mcp` | `E:\work\sp\win-shell-mcp` | remote `origin` 与 `upstream` 同指 <https://cnb.cool/hanjiangxue_xiaoxiao/win-shell-mcp>（同一仓的两个 remote，不是双上游）；第二源 <https://github.com/1072636071/win-shell-mcp> 未配 remote |
 
 TencentDB-Agent-Memory 仓另配 remote `cnb` = <https://cnb.cool/hanjiangxue_xiaoxiao/my-zvec-grep.git>，是 zvec-grep 上游镜像（`mzg/` 子树的来源），不是这六个插件的上游。
 
 宿主判定插件兼容性的权威在 `packages/boot/app-boot/src/plugin-compatibility.ts`：manifest 声明 `engines.dsh` 时该范围单独决定、`peerDependencies` 被忽略，否则所有 `@deepseek-ai/dsh` 与 `@deepseek-ai/dsh-*` peer 必须匹配，且预发布版本参与范围匹配（`semver.satisfies(runtimeVersion, range, { includePrerelease: true })`）。本机 11 台里 `dsh-agent-studio`（`engines.dsh= >=0.2.2-rc.2`）、`win-shell-mcp`（`engines.dsh= ^0.2.2-rc.2`）与 `dsh-providers-hub`（`engines.dsh= ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.2 || ^0.2.2-alpha.3 || ^0.2.2-rc.2 || ^0.2.3-0`）声明了 `engines.dsh`，其余八台没有 ⇒ 该三台的 peer 表不参与运行时判定；八台里 `dsh-web-ui-jx` 声明了版本区间、六台 `@tdbm/*` 用 `workspace:` 协议（按宿主运行时版本解析，见下表；判定由 semver 给出，每次升级后重跑第 4 节的对照脚本），`@local/dsh-token-pulse` 不声明任何 `@deepseek-ai/dsh-*` peer（无判定项）。六台 `@tdbm/*` 与 `@local/dsh-token-pulse` 的插件自身逻辑另由各自自带的 `node --test` 判定（2026-11-01 实测：idle 51、lingshu-bootstrap 221、session-purge 80 全过；panel 60 用例 57 过 3 挂——`panel-core.test.js` 的 `clientFunctionBody()` 用 `indexOf('\n    }\n')` 定位函数体，本机 `core.autocrlf=true` 把 client.js 重签出成 CRLF（`git ls-files --eol` = `i/lf w/crlf`）致守卫失配，LF 副本三守卫全过，纯本地行尾问题，与宿主版本无关，修法已拍板（方案 a）：插件目录加 `.gitattributes` 强制 `*.js eol=lf`，client.js 按新规则重签出为 `i/lf w/lf`，npm test 60/60 全过），这些用例不加载宿主实现（session-purge 的 endpoint 用例用 `module.registerHooks` 把 `@deepseek-ai/schemastery` 替成本地 shim），不比对宿主版本。
 
-| 插件 | `engines.dsh`（有则单独决定） | 参与判定的 peer | 对宿主 dsh 0.2.3-alpha.4 |
+| 插件 | `engines.dsh`（有则单独决定） | 参与判定的 peer | 对宿主 dsh 0.3.0-alpha.1 |
 | --- | --- | --- | --- |
 | `dsh-agent-studio` | `>=0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
-| `win-shell-mcp` | `^0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
-| `dsh-providers-hub` | `^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.2 || ^0.2.2-alpha.3 || ^0.2.2-rc.2 || ^0.2.3-0` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
-| `dsh-web-ui-jx` | 无 | 9 个 `dsh-*` 写 `^0.2.2-rc.2`（`cordis`、`react` 等不参与该判定） | 满足 |
+| `win-shell-mcp` | `^0.2.2-rc.2 \|\| ^0.3.0-alpha.1`（本轮补第二段） | 不参与（被 `engines.dsh` 覆盖） | 满足 |
+| `dsh-providers-hub` | `^0.1.2-rc.1 \|\| ^0.1.7-rc.2 \|\| ^0.2.0-rc.1 \|\| ^0.2.1-rc.2 \|\| ^0.2.2-alpha.3 \|\| ^0.2.2-rc.2 \|\| ^0.2.3-0 \|\| ^0.3.0-alpha.1`（本轮补末段） | 不参与（被 `engines.dsh` 覆盖） | 满足 |
+| `dsh-prompt-pills` | `>=0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
+| `dsh-web-ui-jx` | 无 | 9 个 `dsh-*` 写 `^0.2.3-alpha.4 \|\| ^0.3.0-alpha.1`（本轮补第二段） | 满足 |
 | 六台 `@tdbm/*` | 无 | peerDependencies 全写 `workspace:~` / `workspace:*` ⇒ 按宿主运行时版本解析，满足 | 满足 |
 | `@local/dsh-token-pulse` | 无 | 无 `@deepseek-ai/dsh-*` peer，无判定项 | 满足 |
 
@@ -89,7 +91,7 @@ for (const file of [...walk(join(checkout, 'packages'), 2), ...walk(join(checkou
   if (pkg.name && !host.has(pkg.name)) host.set(pkg.name, pkg.version)
 }
 
-const runtime = '0.2.2-rc.3'   // 宿主运行时版本，取 packages/boot/app-boot/package.json 的 version
+const runtime = '0.3.0-alpha.1'   // 宿主运行时版本，取 packages/boot/app-boot/package.json 的 version
 const satisfies = (version, range) => semver.satisfies(version, range, { includePrerelease: true })
 
 const profile = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8'))
@@ -220,3 +222,80 @@ ui-workspace-archive-manager (@michengai/dsh-archive-manager): pending (waiting 
 1. `Get-ChildItem ~/.dsh/sessions -Recurse -Filter "session.v*.jsonl"` —— 正常应 0 条（全部是 `.jsonl.zstd`），非 0 即可疑。
 2. 启动告警只有 stderr 有：`node --import tsx/esm apps/cli/src/bin.ts web 2> web.err.log`；`did not activate` 与 `pending (waiting for service: ...)` 都只出现在这里。
 3. 判断是插件版本问题还是宿主启动问题，用「同 profile + 独立 `DSH_HOME` 另起一实例」对比：新 `DSH_HOME` 里没有历史会话产物，端点会返回 200——差异就落在会话数据上，而不是代码。
+
+## 11. 0.3.0-alpha.1 复查结论（2026-12-12）
+
+宿主从 0.2.3-alpha.4 升到 0.3.0-alpha.1（tag `dsh-v0.3.0-alpha.1`，与 `upstream/master` 同点）。跨度 **744 个提交、3763 个文件**，合并冲突 **24 处**。这是首个把 `environment*` 全族改名为 `exec-host*` 的版本，也第一次携带 23 份 `docs/upgrade-guide/v0.2.3-alpha.4/*` 破坏性变更指南（此前仓里从未出现过该目录）。
+
+### 11.1 合并与冲突裁决
+
+| 冲突面 | 裁决 |
+| --- | --- |
+| `packages/client/ui-agent-preset/**`（组件、CSS、3 份 README、组件用例） | **取本地**：行式预设选择是本机 fork 的定制面（上游 0.3.0 改成了 chip + 菜单） |
+| `apps/web/tests/{agent-preset-selection,developer-tools-settings,document-preview,preview-boot,settings-chrome}.e2e.ts`、`expected/agent-preset-selection/menu.expected.md` | **取本地**：与行式选择配套的断言，上游版本断言的是菜单 |
+| `docs/{config-catalog,event-producer-consumer,persistence-schema,tool-catalog}`、3 份 `README.i18n.yaml` | **取上游后重生成**（`gen-config-catalog`、`gen-doc-graphs`、`gen-persistence-catalog`、`gen-tool-catalog`），再 `verify-translation-pairing --write` 重录 4 组配对 |
+| `apps/cli/composition.md` | 两侧都要：同时保留上游 `working-directory-context` 与本机 `tool-workspace` 行 |
+| `packages/client/ui-workspace/package.json`、`packages/client/ui-chat/tests/chat-view.client.spec.tsx` | 取上游版本号；测试辅助函数合并两侧参数（`opts` 与 `listed` 并存） |
+
+本机专有包 `dsh-api-workspace-folders`、`dsh-tool-workspace` 版本号对齐 0.3.0-alpha.1。合并后清理 7 个被删包的构建残留目录（`packages/experimental/{environment,environment-local,environment-ssh,environment-ssh-config,tool-environment,client-ui-environment}`、`packages/fs/fs-env`，均只剩 `lib/` + `node_modules/`，`git ls-files` 为 0）；不清理会让 `gen-tool-catalog` 报「tool-environment not in the boot manifest」。
+
+### 11.2 宿主侧验证
+
+| 步骤 | 结果 |
+| --- | --- |
+| 安装 | `pnpm install --registry=https://registry.npmmirror.com`，**58m52s**，`Packages: +66 -11`；Node 用 `D:\Program Files\nodejs\node.exe`（v24.15.0，低于仓要求 `^24.22.3`，只有告警） |
+| `pnpm run typecheck` | 首轮 4 绿 1 红：host 聚合报 4 处 `Property 'checkpoint' does not exist on type 'SessionProjectionRegistry'`（本地 e2e 用了 0.3.0 已删的 API）。改用 testkit 的 `checkpointRowsOf(ctx, session)` 后 `tsc -b tsconfig.host.json` 复跑绿 |
+| `pnpm run build:artifacts` | **8/8 绿，973s**（cua-animations 因本机无 .NET SDK 跳过，属既有环境项） |
+| `pnpm run build:check` | **2/2 绿，204s** |
+| `pnpm run test:docs` | 首轮仅 translation pairing 红（4 组哈希），重录后 1632 组全一致；其余 21 道门禁绿 |
+| 启动（`:7099` 验证实例） | 零 `did not activate`、零 `pending (waiting for service…)`；`GET /` 返回 401（鉴权门，预期）；`--dump-config` 里各插件行俱全 |
+
+### 11.3 23 份破坏性变更的逐条判定
+
+判定方式：把每份指南提到的包名/服务/类型/配置字段/持久化字段在 `packages/`、`apps/`、`snapshots/`、`*.yml` 里 Grep 到行号，再对照本机 fork 定制面。结论：**22 份 guide + 3 份持久化变更，仅 1 条实际命中本机代码**，其余全部无影响（`.temp/report-0.3.0-guides.md` 存了逐条证据表）。
+
+唯一命中项：`session-state-map` 删除了 `SessionProjectionRegistry.checkpoint()`，命中 `apps/web/tests/agent-preset-selection.e2e.ts` 的 4 处断言。已按指南迁移步骤 3 改为 testkit 的 `checkpointRowsOf(ctx, session)`。
+
+三条与本机最相关但确认无残留的变更：`exec-host-rename`（包名/服务/持久化字段四层改名，本机两个自研包不碰这些服务）、`session-panel-activities-api`（`sessionActivities`→`sessionPanelActivities`，全仓旧名 0 命中）、`subagent-continuable-provider`（本机 4 个 subagent 文件已是 `continuable` 新模型）。
+
+### 11.4 插件版本核查（12 台 link + 7 台 npm）
+
+| 插件 | 现行版本 | 最新可用 | 对 0.3.0-alpha.1 判定 | 本轮处置 |
+| --- | --- | --- | --- | --- |
+| `dsh-agent-studio` | 0.1.8 | 本地仓（`main` 跟踪 `team/main`，无落后） | OK（`engines.dsh >=0.2.2-rc.2`） | 无需改 |
+| `dsh-providers-hub` | 0.2.2-rc.5 | 本地仓（gitee 上游 behind 4） | **改前 FAIL**（`engines.dsh` 末段停在 `^0.2.3-0`） | 追加 `\|\| ^0.3.0-alpha.1` |
+| `dsh-web-ui-jx` | 0.1.0 | 本地仓（`origin/main` 无落后，cnb 需鉴权） | **改前 FAIL**（9 个 peer 写 `^0.2.3-alpha.4`） | 9 个 peer 追加 `\|\| ^0.3.0-alpha.1` |
+| `win-shell-mcp` | 1.0.0 | 本地仓（`origin/master` 无落后） | **改前 FAIL**（`engines.dsh ^0.2.2-rc.2`） | 追加 `\|\| ^0.3.0-alpha.1` |
+| `dsh-prompt-pills` | 0.1.0 | 本地仓（web-ui-jx 子包） | OK（`>=0.2.2-rc.2`） | 无需改 |
+| 六台 `@tdbm/*` | 0.1.0–1.1.0 | 同仓子目录，`origin` = cnb Agent-Memory | 全 OK（`workspace:*` / `workspace:~` 按运行时解析） | 无需改 |
+| `@local/dsh-token-pulse` | 1.0.0 | 本机独有（无 `.git`） | OK（无 dsh peer） | 无需改；其 `package.json` **没有 test 脚本**（第 2 节旧记录作废） |
+| `@liustack/modsearch` | 5.10.17 | 5.10.17 | 满足（无 `engines.dsh`、无 dsh peer） | 已是最新 |
+| `@michengai/dsh-archive-manager` | 1.6.0 | 1.7.0 | **不兼容**（`engines.dsh >=0.2.2-rc.1 <0.3.0-0`，1.7.0 同范围） | 精确版本豁免（见 11.5），**不升 1.7.0**（升了同样不兼容） |
+| `dsh-context` | 0.92.0 | 0.94.0 | 现行版 OK（`>=0.2.3-alpha.4`） | 不升，避免无关回归 |
+| `dsh-mcp-connector` | 0.2.125 | 0.2.126 | **不兼容**（peer `dsh-mcp-client <0.3.0-0`，0.2.126 同范围） | 精确版本豁免，不升级 |
+| `dshmarket` | 1.87.1 | 1.88.0 | **不兼容**（peer `dsh-settings ^0.2.3-alpha.1`，1.88.0 同范围） | 精确版本豁免，不升级 |
+| `@furongjun1999/dsh-memory` | 0.9.23 | 0.12.0 | 满足（peer `>=0.1.0-rc.6`）；但不在 `dsh.profile.bundles` ⇒ 宿主不加载 | 不动 |
+| `@wxg-prc-cpg/browser-skill-dsh-plugin` | 0.4.2 | 0.6.0 | 满足（无 dsh peer） | 不动（本轮无兼容诉求） |
+
+结论：**自家 fork 里 3 台必须改清单区间，已改**；npm 装机里 3 台无 0.3 兼容发布版，**作者还没跟上 0.3.0**，只能靠豁免保功能（11.5）。三台自研插件本轮只改 `package.json` 区间，**未重跑 `build`/`test`**——区间是元数据，代码面本轮未被 0.3.0 触及（11.3）；需要时按第 4 节步骤 2 补跑。
+
+### 11.5 profile 迁移：精确版本豁免
+
+0.3.0 启动会**整包跳过**声明不兼容的 bundle（stderr：`dsh: skipping profile bundle "…"`）。三台 npm 插件因此在首轮启动时整包消失（插件市场、MCP 工具、工作区收藏全没了）。处置：在 `C:\Users\jxc123\.dsh\profiles\web\compatibility.json` 写入精确版本豁免（宿主 `PROFILE_COMPATIBILITY_FILENAME`，键为 `包名@版本`，值为运行时版本数组）：
+
+```json
+{
+  "@michengai/dsh-archive-manager@1.6.0": ["0.3.0-alpha.1"],
+  "dsh-mcp-connector@0.2.125": ["0.3.0-alpha.1"],
+  "dshmarket@1.87.1": ["0.3.0-alpha.1"]
+}
+```
+
+写入后重启：`skipping profile bundle` 归零，MCP Server 正常起 3 把工具，零 `did not activate`。**风险承担**：豁免只绕过声明检查，不保证内部 API 兼容；这三台一旦运行期报错，先删对应豁免键再重启（回到「整包跳过」的干净状态）。
+
+### 11.6 本轮遗留
+
+1. **正在运行的 `dsh web`（:3080，2026-12-11 23:27 起）仍是旧二进制**，插件与本机 fork 的新代码要重启才生效；验证实例（:7099）已证明新组合可干净启动。
+2. 三台自研插件的区间改动只在各自仓工作区，**未提交**（`dsh-providers-hub`、`dsh-web-ui-jx`、`win-shell-mcp` 各 1 个 `package.json`）。
+3. `@tdbm/dsh-lingshu-bootstrap` 自测 397 过 / 1 挂（`missed_diary_reads_project_memory_diary`，与本机项目日记状态有关，属既有失败，与宿主版本无关）；其余 5 台 `@tdbm/*` 全绿。
+4. `dsh-agent-studio` 的测试基建仍在用 0.2.3 已删的 `Session.create`（第 9 节「待办 3」），本轮未推进。
