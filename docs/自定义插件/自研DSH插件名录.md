@@ -2,13 +2,13 @@
 
 本机 DeepSeek Harness 装的自研插件台账：本地目录、git 地址（双上游列两处）、升级 DSH 后的检查步骤。根 [AGENTS.md](../../AGENTS.md) 的约定条目「Locally linked DSH plugins」与 [CODEBUDDY.md](../../CODEBUDDY.md) 约定里的同名条目规定升级后必查本文件第 2 节列出的插件。
 
-数据截至 2026-12-12（宿主 0.3.0-alpha.1 复查），取自 `C:\Users\jxc123\.dsh\profiles\web\package.json` 的 `dependencies`、`C:\Users\jxc123\.dsh\profiles\web\node_modules` 下的 junction 目标、各仓 `git remote -v`、npm 发布包的 `npm pack` 解包比对。0.2.2-rc.2 复查的逐台结论见第 7 节，0.2.2-rc.3 复查见第 8 节，0.2.3-alpha.4 复查见第 9 节，0.3.0-alpha.1 复查见第 11 节。
+数据截至 2026-12-13（宿主 0.3.0-rc.1 复查），取自 `C:\Users\jxc123\.dsh\profiles\web\package.json` 的 `dependencies`、`C:\Users\jxc123\.dsh\profiles\web\node_modules` 下的 junction 目标、各仓 `git remote -v`、npm 发布包的 `npm pack` 解包比对。0.2.2-rc.2 复查的逐台结论见第 7 节，0.2.2-rc.3 复查见第 8 节，0.2.3-alpha.4 复查见第 9 节，0.3.0-alpha.1 复查见第 11 节，0.3.0-rc.1 复查见第 12 节。
 
 ## 1. 范围与安装形态
 
 profile 只有 `web` 装了插件（`headless` 的依赖数为 0）。判据：`package.json` 依赖值以 `link:` 开头 = 自研本地直挂（第 2 节）；纯版本号 = npm 装机（第 3 节本队维护的 fork、第 5 节第三方）。
 
-12 个 `link:` 依赖各对应一个指向本地检出的 junction：`node_modules` 顶层 5 个（`dsh-agent-studio`、`dsh-providers-hub`、`dsh-web-ui-jx`、`dsh-prompt-pills`、`win-shell-mcp`），`node_modules\@tdbm\` 作用域下 6 个，`node_modules\@local\` 作用域下 1 个。宿主基线版本（读自本检出的 `packages/*/*/package.json` 与 `vendor/*/package.json`）：`@deepseek-ai/cordis` 4.2.0-alpha.4、`@deepseek-ai/schemastery` 3.20.0-alpha.4、`@deepseek-ai/dsh-*` 0.3.0-alpha.1（2026-12-12 合并上游 tag dsh-v0.3.0-alpha.1；本机专有的 `dsh-api-workspace-folders`、`dsh-tool-workspace` 同版本号）。profile 的 `node_modules` 下没有 `@deepseek-ai` 作用域（宿主包由检出提供，见 `C:\Users\jxc123\.dsh\profiles\node_modules`），peer 对照要从检出取版本。
+12 个 `link:` 依赖各对应一个指向本地检出的 junction：`node_modules` 顶层 5 个（`dsh-agent-studio`、`dsh-providers-hub`、`dsh-web-ui-jx`、`dsh-prompt-pills`、`win-shell-mcp`），`node_modules\@tdbm\` 作用域下 6 个，`node_modules\@local\` 作用域下 1 个。宿主基线版本（读自本检出的 `packages/*/*/package.json` 与 `vendor/*/package.json`）：`@deepseek-ai/cordis` 4.2.0、`@deepseek-ai/schemastery` 3.20.0、`@deepseek-ai/dsh-*` 0.3.0-rc.1（2026-12-13 合并上游 tag dsh-v0.3.0-rc.1；本机专有的 `dsh-api-workspace-folders`、`dsh-tool-workspace` 同版本号）。profile 的 `node_modules` 下没有 `@deepseek-ai` 作用域（宿主包由检出提供，见 `C:\Users\jxc123\.dsh\profiles\node_modules`），peer 对照要从检出取版本。
 
 ## 2. link: 直挂本地检出（升级后逐台复查）
 
@@ -31,7 +31,7 @@ TencentDB-Agent-Memory 仓另配 remote `cnb` = <https://cnb.cool/hanjiangxue_xi
 
 宿主判定插件兼容性的权威在 `packages/boot/app-boot/src/plugin-compatibility.ts`：manifest 声明 `engines.dsh` 时该范围单独决定、`peerDependencies` 被忽略，否则所有 `@deepseek-ai/dsh` 与 `@deepseek-ai/dsh-*` peer 必须匹配，且预发布版本参与范围匹配（`semver.satisfies(runtimeVersion, range, { includePrerelease: true })`）。本机 11 台里 `dsh-agent-studio`（`engines.dsh= >=0.2.2-rc.2`）、`win-shell-mcp`（`engines.dsh= ^0.2.2-rc.2`）与 `dsh-providers-hub`（`engines.dsh= ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.2 || ^0.2.2-alpha.3 || ^0.2.2-rc.2 || ^0.2.3-0`）声明了 `engines.dsh`，其余八台没有 ⇒ 该三台的 peer 表不参与运行时判定；八台里 `dsh-web-ui-jx` 声明了版本区间、六台 `@tdbm/*` 用 `workspace:` 协议（按宿主运行时版本解析，见下表；判定由 semver 给出，每次升级后重跑第 4 节的对照脚本），`@local/dsh-token-pulse` 不声明任何 `@deepseek-ai/dsh-*` peer（无判定项）。六台 `@tdbm/*` 与 `@local/dsh-token-pulse` 的插件自身逻辑另由各自自带的 `node --test` 判定（2026-11-01 实测：idle 51、lingshu-bootstrap 221、session-purge 80 全过；panel 60 用例 57 过 3 挂——`panel-core.test.js` 的 `clientFunctionBody()` 用 `indexOf('\n    }\n')` 定位函数体，本机 `core.autocrlf=true` 把 client.js 重签出成 CRLF（`git ls-files --eol` = `i/lf w/crlf`）致守卫失配，LF 副本三守卫全过，纯本地行尾问题，与宿主版本无关，修法已拍板（方案 a）：插件目录加 `.gitattributes` 强制 `*.js eol=lf`，client.js 按新规则重签出为 `i/lf w/lf`，npm test 60/60 全过），这些用例不加载宿主实现（session-purge 的 endpoint 用例用 `module.registerHooks` 把 `@deepseek-ai/schemastery` 替成本地 shim），不比对宿主版本。
 
-| 插件 | `engines.dsh`（有则单独决定） | 参与判定的 peer | 对宿主 dsh 0.3.0-alpha.1 |
+| 插件 | `engines.dsh`（有则单独决定） | 参与判定的 peer | 对宿主 dsh 0.3.0-rc.1 |
 | --- | --- | --- | --- |
 | `dsh-agent-studio` | `>=0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
 | `win-shell-mcp` | `^0.2.2-rc.2 \|\| ^0.3.0-alpha.1`（本轮补第二段） | 不参与（被 `engines.dsh` 覆盖） | 满足 |
@@ -299,3 +299,53 @@ ui-workspace-archive-manager (@michengai/dsh-archive-manager): pending (waiting 
 2. 三台自研插件的区间改动只在各自仓工作区，**未提交**（`dsh-providers-hub`、`dsh-web-ui-jx`、`win-shell-mcp` 各 1 个 `package.json`）。
 3. `@tdbm/dsh-lingshu-bootstrap` 自测 397 过 / 1 挂（`missed_diary_reads_project_memory_diary`，与本机项目日记状态有关，属既有失败，与宿主版本无关）；其余 5 台 `@tdbm/*` 全绿。
 4. `dsh-agent-studio` 的测试基建仍在用 0.2.3 已删的 `Session.create`（第 9 节「待办 3」），本轮未推进。
+
+## 12. 0.3.0-rc.1 复查结论（2026-12-13）
+
+宿主从 0.3.0-alpha.1 升到 0.3.0-rc.1（tag [`dsh-v0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)）。跨度只有 **21 个提交、693 个文件**，其中绝大多数是版本号与 vendor 同步，`packages/**/src` 的实际改动集中在 Computer Use（偏好拆包、操作动画）、app-cast（会话级关闭记忆）、`ui-subagent` 行操作槽、`ui-session-panel` 活动项动作槽。
+
+### 12.1 合并与冲突裁决
+
+合并冲突 **3 处**，全部是「本地新增符号」与「上游新增符号」在同一个 import 块相遇：
+
+| 冲突文件 | 裁决 |
+| --- | --- |
+| `apps/web/tests/plugin-config.e2e.ts`、`apps/web/tests/plugin-manager.e2e.ts` | 取并集：保留本机 `openPanelFromMore`（侧栏「更多」开面板）与上游 `normalizePluginPanelCuaSnapshot`（面板快照归一），其余符号按字母序重排 |
+| `docs/capability-seams.i18n.yaml` | 先取上游哈希，重生成后用 `verify-translation-pairing --write` 重录 |
+
+上游在 rc.1 删除 `@deepseek-ai/dsh-client-ui-rewind`（31 个文件：整包 + `apps/web/tests/rewind.e2e.ts`）。对应升级指南 [`client-ui-rewind-removed`](../upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md) 在本机是空操作：profile 的 `package.json`、`cordis.patch.yml`、`cordis.yml`、`compatibility.json` 与 `~/.dsh/cordis.patch.yml` 里 `rewind` 命中数为 0。合并后清掉了磁盘上的 `packages/experimental/client-ui-rewind`（只剩 `lib/` 与 `node_modules/` 的构建残留）。
+
+本机专有包 `dsh-api-workspace-folders`、`dsh-tool-workspace` 版本号对齐 0.3.0-rc.1。
+
+### 12.2 宿主侧验证
+
+| 步骤 | 结果 |
+| --- | --- |
+| 安装 | `pnpm install --frozen-lockfile`：`Lockfile is up to date`、零解析；Node 用 `D:\Program Files\nodejs\node.exe`（v24.24.0，满足 `^24.22.3`）。仓库自带的 `node` 在沙箱 PATH 里是 v22.23.2，低于要求，命令前必须把系统 Node 前置到 `PATH` |
+| `pnpm run build:artifacts` | **8/8 绿，519.72s**（`cua-animations` 因本机无 .NET SDK 跳过，属既有环境项） |
+| `pnpm run build:check` | **2/2 绿，240.84s** |
+| `pnpm run doc-sync` | 首轮 43 绿 1 红：仅 `capability-seams` 的配对哈希（rewind 行两侧同删）失配；`--write` 重录后 1632 组配对全一致。补完第 12 节后可复跑 **44/44 全绿**（382s） |
+| `pnpm run test`（全量） | **不作为判据**：214 个文件 / 1278 条失败，抽样原因是本机环境（`symlink` EPERM、`rmdir` EBUSY、真实 Git/SSH 用例无网络、5s 超时在慢机必挂）与实验包陈旧 `lib/`（`transform-corpus` 的 unexpected baseline），与 rc.1 无关 |
+| 定向用例（rc.1 触及面） | `packages/experimental/cua`、`cua-animations`、`client/ui-session`、`ui-session-panel`、`ui-subagent`、`experimental/app-cast`、`boot/plugin-manager`、`util/official-bundles` 共 **2327 过 / 6 挂**：5 条属环境（3 条真实 Git/SSH 安装、1 条 `symlink` EPERM、1 条 5s 超时用例放宽到 60s 后通过 13.9s），1 条属本机 fork 既有偏离（见 12.4） |
+
+### 12.3 插件兼容核查（12 台 link + npm 装机）
+
+按第 4 节脚本实跑（运行时 `0.3.0-rc.1`）：**12 台 `link:` 插件判定行全 `OK`**，无需改清单。`dsh-web-ui-jx` 的 9 个 peer 写 `^0.2.3-alpha.4 || ^0.3.0-alpha.1`、`win-shell-mcp` 的 `^0.2.2-rc.2 || ^0.3.0-alpha.1`、`dsh-providers-hub` 的 `^0.3.0-alpha.1` 都用同 tuple 预发布区间覆盖 rc.1，不必追加新段。
+
+npm 装机的三台仍不兼容，需要豁免延续：
+
+| 插件 | 现行版本 | 对 0.3.0-rc.1 | 本轮处置 | 后续可选 |
+| --- | --- | --- | --- | --- |
+| `@michengai/dsh-archive-manager` | 1.6.0 | FAIL（`engines.dsh <0.3.0-0`） | 豁免数组追加 `0.3.0-rc.1` | 1.8.1 已声明 `>=0.2.2-rc.1 <0.4.0-0`，升级后可删该豁免 |
+| `dshmarket` | 1.87.1 | FAIL（peer `dsh-settings` 末段 `^0.2.3-alpha.1`） | 同上 | 1.88.1 已含 `^0.3.0-alpha.1`，升级后可删该豁免 |
+| `dsh-mcp-connector` | 0.2.125 | FAIL（peer `dsh-mcp-client <0.3.0-0`） | 同上 | 0.2.126 同范围，**仍无 0.3 兼容版**，只能继续豁免 |
+
+`C:\Users\jxc123\.dsh\profiles\web\compatibility.json` 已改为三个键都带 `["0.3.0-alpha.1", "0.3.0-rc.1"]`，改前副本是 `compatibility.json.bak-2026-12-13-rc1`。`dsh-context` 0.94.0、`@liustack/modsearch` 5.10.17 判定均 `OK`。
+
+### 12.4 本轮遗留
+
+1. **`ui-session-status` 的 `consumer-lifecycle` 用例在本机 fork 上挂**（`useSessionStatus is not a function`，原因是本机 fork 的 `packages/client/ui-workspace/src/client/index.ts` 的 `inject` 列表删掉了上游的 `'uiSession', 'uiSession.sessionStatus'`，停用状态插件时侧栏不随之卸载）。rc.1 对该包只改版本号，属既有偏离，不在本轮范围；修法是按上游补回这两个 inject 项，同时要给它自己的 client 用例补 `uiSession` 替身。
+2. **`packages/workspace/tool-workspace/tests/tool-workspace.spec.ts` 8/8 挂**（`ctx.tools` 为 `undefined`）：该用例 `ctx.plugin(SystemPrompt)` 而不提供 `sessionProjections`，而 `system-prompt` 自 alpha.1 起就 `static inject = ['sessionProjections']`，于是整条服务链停在 pending。属本机自研包的测试基建欠账，需要改用带会话投影的装配。
+3. 本机没有在跑的 `dsh web`（3080/7099 均无监听），因此无需重启；下次启动即是 rc.1。
+4. `cua-animations` 的原生动画仍缺 .NET SDK，Computer Use 不画窗口边框与指针。
+5. 跑完 `pnpm run test` 后工作区里的 `CODEBUDDY.md` 一度消失（`git status` 记 ` D`，提交前工作区是干净的），已用 `git checkout -- CODEBUDDY.md` 复原；哪个用例清掉了它没有定位到，下次全量跑测试后顺手 `git status` 看一眼。

@@ -6,7 +6,6 @@ import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, r
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store/client'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot, WorkspaceView, WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { WorkspaceFoldersSnapshot } from '@deepseek-ai/dsh-api-workspace-folders/client'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import type { WorkspaceBrowserProps, WorkspaceActionRequest } from '../src/client/contract/slots.ts'
@@ -107,7 +106,7 @@ function mountBrowser(options: { folderMode?: boolean } = {}) {
         ? [{ folderId: 'f1' as never, title: 'Work', workspaceIds: [wid('a'), wid('b')], expanded: true, createdAt: '2026-01-01T00:00:00.000Z' }]
         : [],
       state: 'idle', error: null,
-    } as WorkspaceFoldersSnapshot),
+    }),
     folderSupport: true,
     createFolder: vi.fn(async () => undefined),
     renameFolder: vi.fn(async () => undefined),
