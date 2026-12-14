@@ -10,12 +10,26 @@ export function isExplicitFilePath(value: string): boolean {
 }
 
 /**
+ * Drop the `/` a POSIX-rooted spelling puts before a Windows drive letter.
+ * An absolute Windows path opens with its drive, so `/E:/repo/a.ts` names the
+ * same file as `E:/repo/a.ts`; the root is never a real segment there, while a
+ * POSIX path whose first segment carries a colon stays untouched.
+ * @param path - A decoded destination.
+ * @returns The drive-rooted spelling, or `path` unchanged.
+ */
+function withoutDriveRoot(path: string): string {
+  return /^\/[a-z]:[\\/]/iu.test(path) ? path.slice(1) : path
+}
+
+/**
  * Decode a file destination with a fragment, line range, or line/column suffix.
  * Explicit relative, slash/backslash-rooted, and Windows drive paths take
  * precedence over URLs. Other parseable absolute URLs are not file links.
  * Fragments take precedence over colon suffixes; invalid locations open the
  * file without selecting a line. Columns are consumed but not selected.
  * Percent-encode literal `?`, `#`, and numeric colon suffixes in filenames.
+ * A `/` before a Windows drive letter is dropped, because the drive already
+ * roots the path and a Host resolves `/E:/…` under the current drive.
  * @param value - Parsed Markdown link destination.
  * @returns A local path and optional first line, or undefined for URLs,
  * fragment-only links, queries, malformed escapes, or control characters.
@@ -33,6 +47,7 @@ export function parseFileLink(value: string): { path: string; line?: number } | 
   }
   if (path.length === 0 || /[\u0000-\u001f\u007f]/.test(path)) return undefined
   if (!isExplicitFilePath(path) && URL.canParse(path)) return undefined
+  path = withoutDriveRoot(path)
   const suffix = hash < 0 ? /:(\d+)(?::\d+|-(\d+))?$/.exec(destination) : null
   if (suffix !== null) path = path.slice(0, -suffix[0].length)
   if (path.length === 0) return undefined

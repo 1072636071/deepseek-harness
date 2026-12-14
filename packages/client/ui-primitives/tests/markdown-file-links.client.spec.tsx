@@ -47,6 +47,10 @@ describe('Markdown file links', () => {
     ['../docs/My%20Notes.md#L24-L30', '../docs/My Notes.md', { line: 24 }],
     ['C:/work/file.ts#L2', 'C:/work/file.ts', { line: 2 }],
     ['C:%5Cwork%5Cfile.ts', 'C:\\work\\file.ts', undefined],
+    ['/C:/work/file.ts', 'C:/work/file.ts', undefined],
+    ['/C:/work/file.ts:2', 'C:/work/file.ts', { line: 2 }],
+    ['/E:%5Cwork%5Ca.md', 'E:\\work\\a.md', undefined],
+    ['/E:file.ts', '/E:file.ts', undefined],
     ['docs/%E4%B8%AD%E6%96%87.md', 'docs/中文.md', undefined],
     ['file%23name%3F.txt', 'file#name?.txt', undefined],
   ])('opens %s through the preview callback', (target, path, options) => {
