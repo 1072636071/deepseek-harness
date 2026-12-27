@@ -210,6 +210,23 @@ Types: [CommandId](commands.zh.md) · [SessionSeq](session.zh.md)
 
 Source: [`packages/compaction/compaction/src/index.ts`](../../packages/compaction/compaction/src/index.ts)
 
+<a id="ctxcompactionthreshold--compactionthreshold"></a>
+
+### `ctx.compactionThreshold` — `CompactionThreshold`
+
+Supplies the user's threshold overrides to whichever compaction backend asks. Both fields are optional and unset by default, so a deployment that never writes them keeps the backend's own thresholds. Reads sample the live Config references and never cache, so a Settings write applies to the next read.
+
+```ts cordis-catalog
+/**
+ * Report the overrides in force for one route.
+ * @param _target - route being measured; reserved for per-model overrides and unused today.
+ * @returns a frozen policy holding only the fields the user set, empty when neither is set.
+ */
+policyFor(_target: CompactionThresholdTarget): CompactionThresholdPolicy
+```
+
+Source: [`packages/compaction/compaction-threshold/src/index.ts`](../../packages/compaction/compaction-threshold/src/index.ts)
+
 <a id="ctxtoolresultpruner--toolresultpruner"></a>
 
 ### `ctx.toolResultPruner` — `ToolResultPruner`

@@ -769,6 +769,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'compactionThreshold',
+    summary: 'Supplies the user\'s threshold overrides to whichever compaction backend asks.',
+    description: 'Supplies the user\'s threshold overrides to whichever compaction backend asks. Both fields are optional and unset by default, so a deployment that never writes them keeps the backend\'s own thresholds. Reads sample the live Config references and never cache, so a Settings write applies to the next read.',
+    methods: [
+      {
+        signature: 'policyFor(_target: CompactionThresholdTarget): CompactionThresholdPolicy',
+        description: 'Report the overrides in force for one route.',
+        parameters: [{ name: '_target', description: 'route being measured; reserved for per-model overrides and unused today.' }],
+        returns: 'a frozen policy holding only the fields the user set, empty when neither is set.',
+      },
+    ],
+  },
+  {
     key: 'computerUse',
     summary: 'Owns one optional provider registration in the shared computer-use service.',
     description: 'Owns one optional provider registration in the shared computer-use service.',
@@ -8632,6 +8645,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'CompactionResult',
     declaration: 'export interface CompactionResult {\n    compactionId: CompactionId;\n    sourceCommandId?: CommandId;\n    startSeq: SessionSeq;\n    summarySeq: SessionSeq;\n    endSeq: SessionSeq;\n    summary: ContentBlock[];\n    shadowedRange: {\n        start: SessionSeq;\n        end: SessionSeq;\n    };\n    shadowedSeqs: SessionSeq[];\n    shadowedTokenCount: number;\n}',
+  },
+  {
+    name: 'CompactionThresholdPolicy',
+    declaration: 'export interface CompactionThresholdPolicy {\n    readonly thresholdRatio?: number;\n    readonly maxThresholdTokens?: number;\n}',
+  },
+  {
+    name: 'CompactionThresholdTarget',
+    declaration: 'export interface CompactionThresholdTarget {\n    provider: string;\n    model: string;\n}',
   },
   {
     name: 'CompactionTrigger',

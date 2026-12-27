@@ -5562,6 +5562,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-chat PerformanceUsageRow id \'performance-usage\'',
       'client-ui-chat TranscriptViewRow id \'transcript-view\'',
       'client-ui-permission-presets PermissionRow id \'permission\'',
+      'client-ui-settings-compaction-threshold ThresholdRow',
       'client-ui-settings-general DeveloperToolsRow id \'developer-tools\'',
     ],
     replaceRisk: 'none',

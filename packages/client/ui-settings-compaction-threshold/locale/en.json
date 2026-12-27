@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Compaction threshold",
+    "description": "Sets the user-level context compaction ratio and absolute token cap."
+  }
+}

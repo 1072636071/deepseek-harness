@@ -1141,6 +1141,28 @@ export interface ToolResultLimits {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-compaction-basic -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-compaction-threshold -->
+<a id="deepseek-aidsh-compaction-threshold"></a>
+
+## `@deepseek-ai/dsh-compaction-threshold`
+
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/compaction/compaction-threshold/src/types.ts`](../packages/compaction/compaction-threshold/src/types.ts)
+
+```ts config-catalog
+/**
+ * Plugin configuration: two independent user-level overrides, both live and
+ * both without a default, so an unset field reports "no user value".
+ */
+export interface Config {
+  /** User-chosen window ratio, read live; `undefined` means the user set none. */
+  thresholdRatio: Volatile<number | undefined>
+  /** User-chosen absolute token cap, read live; `undefined` means the user set none. */
+  maxThresholdTokens: Volatile<number | undefined>
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-compaction-threshold -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-compaction-tool-result-pruner -->
 <a id="deepseek-aidsh-compaction-tool-result-pruner"></a>
 
@@ -6868,6 +6890,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-session-status` | `remoteAccess` · `sessions` · `sessionPersistence` · `typert` | [`packages/client/ui-session-status/src/index.ts`](../packages/client/ui-session-status/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings` | — | [`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-agent-loop` | — | [`packages/client/ui-settings-agent-loop/src/index.ts`](../packages/client/ui-settings-agent-loop/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-settings-compaction-threshold` | — | [`packages/client/ui-settings-compaction-threshold/src/index.ts`](../packages/client/ui-settings-compaction-threshold/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-session-log` | — | [`packages/client/ui-settings-session-log/src/index.ts`](../packages/client/ui-settings-session-log/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-shell` | — | [`packages/client/ui-settings-shell/src/index.ts`](../packages/client/ui-settings-shell/src/index.ts) |

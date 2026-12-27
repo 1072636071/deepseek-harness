@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Kompaktierungs-Schwelle",
+    "description": "Legt das benutzerseitige Kompaktierungsverhältnis des Kontexts und die absolute Token-Obergrenze fest."
+  }
+}

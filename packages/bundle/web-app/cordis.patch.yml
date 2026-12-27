@@ -71,6 +71,13 @@
       config:
         maxNoteBytes: 8192
 
+    # User-level compaction thresholds. The service belongs to the host plane
+    # because the compaction backends that read it live behind agent presets;
+    # `ctx.get('compactionThreshold')` resolves this one instance. The row carries
+    # no config: the values are the user's, written later through Settings.
+    - id: compaction-threshold
+      name: '@deepseek-ai/dsh-compaction-threshold'
+
     # Browser Session export: `/export` command plus the shared download dialog.
     - id: session-log-download
       name: '@deepseek-ai/dsh-session-log-export'
@@ -591,6 +598,9 @@
 
     - id: ui-settings-agent-loop
       name: '@deepseek-ai/dsh-client-ui-settings-agent-loop'
+
+    - id: ui-compaction-threshold
+      name: '@deepseek-ai/dsh-client-ui-settings-compaction-threshold'
 
     - id: ui-settings-subagent
       name: '@deepseek-ai/dsh-client-ui-settings-subagent'

@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-settings-compaction-threshold/README.md
+/:
+  en: adc7e22c98646ef6
+  zh: 6a104d798b940066
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold:
+  en: d8f84922feed9ecb
+  zh: a451a99a4333323a
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/summary:
+  en: 029b72ca927d2139
+  zh: 2953bedbb5c10f29
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/use-this-package:
+  en: d3d033fac8f9f9fd
+  zh: 6f476a67993e56dc
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/understand-the-implementation:
+  en: 4d7b1c7ef8a31769
+  zh: 00f5a9c8167642ba
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/further-exploration:
+  en: e39652dd9ef91969
+  zh: bca44e74f8a2a9b9
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/model-experience:
+  en: 6b7c6f82ab6c8435
+  zh: 4517689c899abcbe
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/model-experience/kv-cache-effect:
+  en: ca75c51c89c2c9b0
+  zh: 6e1c9a8fdde89577
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/known-limitations-and-deferred-work:
+  en: 5c603da4e1923cae
+  zh: 9ae689558909c5ae
+/deepseek-ai-dsh-client-ui-settings-compaction-threshold/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

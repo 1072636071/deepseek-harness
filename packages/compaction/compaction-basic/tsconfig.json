@@ -43,6 +43,9 @@
       "path": "../compaction/tsconfig.host.json"
     },
     {
+      "path": "../compaction-threshold"
+    },
+    {
       "path": "../compaction-tool-result-pruner"
     }
   ]

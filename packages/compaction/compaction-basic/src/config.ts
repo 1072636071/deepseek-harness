@@ -15,7 +15,10 @@ import type {
   ResolvedConfig,
   ResolvedRetention,
   ResolvedTargetPolicy,
+  ResolvedThresholdPolicy,
+  ThresholdRatioSource,
   ToolResultLimits,
+  UserThresholdPolicy,
 } from './types.ts'
 
 /** Default request-pressure fraction for every routed model. */
@@ -206,24 +209,67 @@ export function resolveTargetPolicy(
 }
 
 /**
+ * Combine the deployment's trigger policy with the user-level overrides the
+ * optional `ctx.compactionThreshold` provider reports for one route.
+ *
+ * Precedence is exact `modelPolicies` row, then user ratio, then top-level
+ * deployment ratio. The exact check is field presence: a row that declares
+ * `thresholdRatio` pins the route even when it repeats the top-level default.
+ * @param config - validated service defaults and override table.
+ * @param target - exact durable provider/model route to match.
+ * @param user - overrides reported by the optional policy provider; omitted when none is mounted.
+ * @returns detached immutable trigger policy carrying the effective ratio and any user cap.
+ */
+export function resolveThresholdPolicy(
+  config: ResolvedConfig,
+  target: Pick<LlmCallConfig, 'provider' | 'model'>,
+  user?: UserThresholdPolicy,
+): ResolvedThresholdPolicy {
+  const overrideRatio = config.modelPolicies.find(policy => (
+    policy.provider === target.provider && policy.model === target.model
+  ))?.thresholdRatio
+  const userRatio = user?.thresholdRatio
+  let thresholdRatio = config.thresholdRatio
+  let ratioSource: ThresholdRatioSource = 'deployment'
+  if (userRatio !== undefined) {
+    thresholdRatio = userRatio
+    ratioSource = 'user'
+  }
+  if (overrideRatio !== undefined) {
+    thresholdRatio = overrideRatio
+    ratioSource = 'exact'
+  }
+  const maxThresholdTokens = user?.maxThresholdTokens
+  return deepFreeze({
+    thresholdRatio,
+    ratioSource,
+    ...maxThresholdTokens === undefined ? {} : { maxThresholdTokens },
+  })
+}
+
+/**
  * Scale one routed policy into concrete token budgets for its model capacity.
  *
- * Pressure is capped by both the window fraction and the window less
- * compaction headroom; the routed output reservation is not deducted. Unless a
- * summarization model is configured, the room above that trigger must give a
- * summary request `minSummaryTokens` of output. With `retainTail` a retention
- * ratio scales the window less the output reservation; without it the
- * recent-dialogue cap scales with the full window.
+ * Pressure is capped by both the window fraction and the capacity remaining
+ * after compaction headroom; the routed output reservation is not deducted. A
+ * user ratio that would leave the retained tail no room falls back to one token
+ * above that tail, and a user cap at or below the tail is ignored the same way,
+ * so a misconfigured user value never removes the trigger. Unless a
+ * summarization model is configured, the room above the trigger must give a
+ * summary request `minSummaryTokens` of output; a user ratio clamped above its
+ * fraction lowers that room, so the fit check prices the clamped trigger.
  *
  * @param policy - merged policy for the exact routed target.
  * @param contextWindow - positive adapter-owned capacity for that target.
  * @param reservedCompletionTokens - output tokens one routed request reserves; read only for a retention ratio with `retainTail`.
+ * @param threshold - combined deployment and user trigger policy; omitted to price the deployment ratio alone.
  * @returns detached immutable pressure, retention, and recent-dialogue budgets.
  */
 export function resolveCompactSpec(
   policy: ResolvedTargetPolicy,
   contextWindow: number,
   reservedCompletionTokens: number,
+  threshold?: ResolvedThresholdPolicy,
 ): ResolvedCompactSpec {
   const targetKey = `${policy.target.provider}/${policy.target.model}`
   if (!Number.isInteger(contextWindow) || contextWindow <= 0) {
@@ -248,22 +294,12 @@ export function resolveCompactSpec(
       + 'compaction headroomTokens or configure a larger adapter model contextWindow',
     )
   }
-  const thresholdTokens = Math.floor(Math.min(
-    contextWindow * policy.thresholdRatio,
+  const thresholdRatio = threshold?.thresholdRatio ?? policy.thresholdRatio
+  const cap = threshold?.maxThresholdTokens
+  let thresholdTokens = Math.floor(Math.min(
+    contextWindow * thresholdRatio,
     pressureBudgetTokens,
   ))
-  if (policy.summarizationProvider.length === 0) {
-    const summaryTokens = fittedOutputCap(policy.maxTokens, contextWindow, thresholdTokens)
-    if (summaryTokens < policy.minSummaryTokens) {
-      throw new TargetPressureConfigError(
-        targetKey,
-        `compaction-basic: ${targetKey} compacts at ${thresholdTokens} tokens of its `
-        + `${contextWindow}-token context window, which leaves a summary at most ${summaryTokens} `
-        + `output tokens, fewer than minSummaryTokens (${policy.minSummaryTokens}); raise `
-        + 'compaction headroomTokens, lower thresholdRatio, or lower minSummaryTokens',
-      )
-    }
-  }
   let retainTokens = 0
   if (policy.retainTail) {
     if (policy.retainTokens === undefined) {
@@ -281,11 +317,41 @@ export function resolveCompactSpec(
     } else {
       retainTokens = policy.retainTokens
     }
-    if (retainTokens >= thresholdTokens) {
+  }
+  const clamped: { side: 'ratio' | 'capacity' | 'cap'; value: number }[] = []
+  // A deployment ratio that starves the tail stays a load-time-style error;
+  // only the user's own values fall back, because the user cannot see the
+  // capacity the deployment ratio was chosen against.
+  if (threshold?.ratioSource === 'user' && thresholdTokens <= retainTokens) {
+    thresholdTokens = retainTokens + 1
+    // Name the knob that actually binds: the fraction is at fault only when it
+    // alone falls under the tail, otherwise the window or headroom is.
+    const fractionTokens = Math.floor(contextWindow * thresholdRatio)
+    clamped.push(fractionTokens <= retainTokens
+      ? { side: 'ratio', value: thresholdRatio }
+      : { side: 'capacity', value: pressureBudgetTokens })
+  }
+  if (cap !== undefined && cap <= retainTokens) {
+    clamped.push({ side: 'cap', value: cap })
+  } else if (cap !== undefined) {
+    thresholdTokens = Math.min(thresholdTokens, cap)
+  }
+  if (policy.retainTail && retainTokens >= thresholdTokens) {
+    throw new TargetPressureConfigError(
+      targetKey,
+      `BasicCompactionConfig: ${policy.target.provider}/${policy.target.model} retainTokens `
+      + `(${retainTokens}) must be less than threshold tokens ${thresholdTokens}`,
+    )
+  }
+  if (policy.summarizationProvider.length === 0) {
+    const summaryTokens = fittedOutputCap(policy.maxTokens, contextWindow, thresholdTokens)
+    if (summaryTokens < policy.minSummaryTokens) {
       throw new TargetPressureConfigError(
         targetKey,
-        `BasicCompactionConfig: ${policy.target.provider}/${policy.target.model} retainTokens `
-        + `(${retainTokens}) must be less than threshold tokens ${thresholdTokens}`,
+        `compaction-basic: ${targetKey} compacts at ${thresholdTokens} tokens of its `
+        + `${contextWindow}-token context window, which leaves a summary at most ${summaryTokens} `
+        + `output tokens, fewer than minSummaryTokens (${policy.minSummaryTokens}); raise `
+        + 'compaction headroomTokens, lower thresholdRatio, or lower minSummaryTokens',
       )
     }
   }
@@ -293,9 +359,10 @@ export function resolveCompactSpec(
     target: { ...policy.target },
     contextWindow,
     retainTail: policy.retainTail,
-    thresholdRatio: policy.thresholdRatio,
+    thresholdRatio,
     thresholdTokens,
     retainTokens,
+    ...clamped.length === 0 ? {} : { clamped },
     quoteTokens: resolveQuoteTokens(policy, contextWindow),
     quoteBeforeSummary: policy.quoteBeforeSummary,
     includeFailedToolCalls: policy.includeFailedToolCalls,

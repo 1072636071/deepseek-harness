@@ -137,6 +137,40 @@ export type ResolvedTargetPolicy = ResolvedPolicyFields & ResolvedRetention & {
   readonly target: Pick<LlmCallConfig, 'provider' | 'model'>
 }
 
+/**
+ * User-level trigger overrides read from the optional `ctx.compactionThreshold`
+ * provider; an absent field means the user set no value.
+ */
+export interface UserThresholdPolicy {
+  /** User-chosen window ratio in `(0, 1]`; absent when the user set none. */
+  readonly thresholdRatio?: number
+  /** User-chosen absolute trigger cap in tokens; absent when the user set none. */
+  readonly maxThresholdTokens?: number
+}
+
+/**
+ * Which source supplied the ratio one target compacts at, highest precedence
+ * first: an exact `modelPolicies` row that declares `thresholdRatio`, the user
+ * policy, then the top-level deployment ratio.
+ */
+export type ThresholdRatioSource =
+  | 'exact'
+  | 'user'
+  | 'deployment'
+
+/**
+ * Trigger policy for one routed target after the deployment policy and the
+ * user policy are combined.
+ */
+export interface ResolvedThresholdPolicy {
+  /** Ratio the pressure trigger uses. */
+  readonly thresholdRatio: number
+  /** User absolute trigger cap in tokens; absent when the user set none. */
+  readonly maxThresholdTokens?: number
+  /** Where {@link thresholdRatio} came from. */
+  readonly ratioSource: ThresholdRatioSource
+}
+
 /** One routed model's concrete pressure and retention budget. */
 export type ResolvedCompactSpec = Omit<
   ResolvedTargetPolicy,
@@ -150,4 +184,11 @@ export type ResolvedCompactSpec = Omit<
   readonly retainTokens: number
   /** Recent dialogue a checkpoint may quote for this window; `0` with `retainTail`. */
   readonly quoteTokens: number
+  /**
+   * User values that had to be given up so the trigger stays above the retained
+   * tail, one entry per value: `ratio` when the user ratio itself would leave no
+   * room, `capacity` when the window minus headroom does, and `cap` when the
+   * user cap would. Absent when every value in force was used.
+   */
+  readonly clamped?: readonly { readonly side: 'ratio' | 'capacity' | 'cap'; readonly value: number }[]
 }

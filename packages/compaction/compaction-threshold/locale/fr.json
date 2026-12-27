@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Seuil de compactage",
+    "description": "Définit le ratio de compactage du contexte et le plafond absolu de tokens de l’utilisateur."
+  }
+}

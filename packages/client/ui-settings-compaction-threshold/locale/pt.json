@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Limite de compactação",
+    "description": "Define a proporção de compactação do contexto e o limite absoluto de tokens do usuário."
+  }
+}

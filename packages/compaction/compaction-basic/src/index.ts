@@ -17,6 +17,8 @@ import type { Agent, ModelSelection, PreStepDecision } from '@deepseek-ai/dsh-ag
 import type { CommandId } from '@deepseek-ai/dsh-commands/types'
 // Type-only: makes the optional sibling service available to `ctx.get()`.
 import type {} from '@deepseek-ai/dsh-compaction-tool-result-pruner'
+// Type-only: makes the optional user threshold policy available to `ctx.get()`.
+import type {} from '@deepseek-ai/dsh-compaction-threshold'
 import { answeredRouteProjectionDefinition } from './answered-route.ts'
 import type { AnsweredRoute } from './answered-route.ts'
 import {
@@ -24,6 +26,7 @@ import {
   resolveConfig,
   resolveQuoteTokens,
   resolveTargetPolicy,
+  resolveThresholdPolicy,
   TargetPressureConfigError,
 } from './config.ts'
 import {
@@ -36,6 +39,7 @@ import type { SummarizationInput, SummaryResult, SummaryRoute } from './summariz
 import type {
   BasicCompactionConfig,
   ModelCompactPolicyConfig,
+  ResolvedCompactSpec,
   ResolvedConfig,
 } from './types.ts'
 
@@ -46,6 +50,9 @@ export type {
   ResolvedCompactSpec,
   ResolvedConfig,
   ResolvedTargetPolicy,
+  ResolvedThresholdPolicy,
+  ThresholdRatioSource,
+  UserThresholdPolicy,
 } from './types.ts'
 
 /** Detach a route that names both provider and model; any other value is no route. */
@@ -85,6 +92,18 @@ function routedTarget(session: Session): SummaryRoute | undefined {
  */
 function reservedCompletionTokens(header: EpochHeader, defaultMaxTokens: number | undefined): number {
   return header.config.maxTokens ?? defaultMaxTokens ?? 0
+}
+
+/**
+ * Name the value a clamped spec gave up, in the user's own terms.
+ * @param clamp - one clamped entry from the resolved pressure spec.
+ * @returns the sentence fragment a warning appends before the compacted budgets.
+ */
+function clampDescription(clamp: NonNullable<ResolvedCompactSpec['clamped']>[number]): string {
+  const detail = `(${String(clamp.value)})`
+  if (clamp.side === 'cap') return `user maxThresholdTokens ${detail} is not above the retained tail`
+  if (clamp.side === 'ratio') return `user thresholdRatio ${detail} leaves no room above the retained tail`
+  return `the window minus headroom ${detail} leaves no room above the retained tail`
 }
 
 /**
@@ -154,6 +173,9 @@ export class BasicCompactionEngine extends CompactionEngine {
   readonly config: ResolvedConfig
 
   private readonly warnedPressureConfigTargets = new Set<string>()
+
+  /** Clamp warnings already emitted, keyed by route, side, and the clamped value. */
+  private readonly warnedClampKeys = new Set<string>()
   private readonly overflowRetries = new WeakMap<Agent, number>()
   private readonly overflowAgents = new WeakMap<Session, Agent>()
   /** Consecutive failed step-boundary compactions per agent, counted for one routed provider/model. */
@@ -440,7 +462,20 @@ export class BasicCompactionEngine extends CompactionEngine {
       policy,
       info.context.contextWindow,
       reservedCompletionTokens(header, info.defaultMaxTokens),
+      resolveThresholdPolicy(this.config, target, this.ctx.get('compactionThreshold')?.policyFor(target)),
     )
+    for (const clamp of spec.clamped ?? []) {
+      // The user can change a volatile value at any time, so the warning key
+      // carries the value: a new value that still clamps warns again, while a
+      // repeated reading of the same one stays quiet.
+      const warningKey = `${targetKey}\u0000${clamp.side}\u0000${String(clamp.value)}`
+      if (this.warnedClampKeys.has(warningKey)) continue
+      this.warnedClampKeys.add(warningKey)
+      this.ctx.logger.warn(
+        `compaction-basic: ${targetKey} ${clampDescription(clamp)}; `
+        + `compacting at ${spec.thresholdTokens} tokens with ${spec.retainTokens} retained verbatim instead`,
+      )
+    }
     if (measurement.totalTokens < spec.thresholdTokens) return null
 
     const range = selectCompactableRange(agent.session, measurement, spec.retainTokens, true)
@@ -468,7 +503,13 @@ export class BasicCompactionEngine extends CompactionEngine {
       signal,
     )
     measurement = meter.measure(agent.session, header)
-    if (measurement.totalTokens < spec.thresholdTokens) return result
+    if (measurement.totalTokens < spec.thresholdTokens) {
+      this.ctx.logger.info(
+        `compaction threshold: trigger ${spec.thresholdTokens} tokens, `
+        + `retain ${spec.retainTokens} tokens`,
+      )
+      return result
+    }
 
     throw /* plain-error: Both callers report any failure by its message; the model-switch caller supplies the code. */ new Error(
       'compaction still above threshold '

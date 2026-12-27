@@ -26,6 +26,9 @@
 /deepseek-ai-dsh-compaction-basic/use-this-package/tuning-when-condensation-starts:
   en: 05c1e8ea21de8a4c
   zh: 4d288e961eb5c8de
+/deepseek-ai-dsh-compaction-basic/use-this-package/user-level-trigger-values:
+  en: beb6df386262516a
+  zh: c3c32e6fe42b81df
 /deepseek-ai-dsh-compaction-basic/use-this-package/what-happens-when-condensation-runs:
   en: 8c5cf5921bb9b131
   zh: 73fc4ed962fe01b1
@@ -60,8 +63,8 @@
   en: 034fd2aeceae9480
   zh: a761d6e866ad92e5
 /deepseek-ai-dsh-compaction-basic/understand-the-implementation/config-resolution:
-  en: 93f2d411a7f04517
-  zh: 7c549cf80dcb22f0
+  en: 09a132d61679e2ed
+  zh: fa66b067761faac1
 /deepseek-ai-dsh-compaction-basic/understand-the-implementation/source-map:
   en: 645dabe7327ef43f
   zh: 434181e30fa30863

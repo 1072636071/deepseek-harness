@@ -1,0 +1,64 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/compaction/compaction-threshold/README.md
+/:
+  en: f2ff99748a1ef82f
+  zh: 608490cb8da7de0b
+/deepseek-ai-dsh-compaction-threshold:
+  en: 2401e11a73bd5836
+  zh: ccd854020a67e508
+/deepseek-ai-dsh-compaction-threshold/summary:
+  en: 0c2a989ad7ddb677
+  zh: e61c4194970f1680
+/deepseek-ai-dsh-compaction-threshold/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-compaction-threshold/use-this-package:
+  en: b1f58f13ed361522
+  zh: 2e498c1bd9cf2457
+/deepseek-ai-dsh-compaction-threshold/use-this-package/smallest-working-composition:
+  en: 6acd9bf28b16c8ea
+  zh: 8528f6a5e2e57783
+/deepseek-ai-dsh-compaction-threshold/use-this-package/setting-the-two-limits:
+  en: cab1ab4567b5ff87
+  zh: 79a54ea47d767738
+/deepseek-ai-dsh-compaction-threshold/use-this-package/reading-the-policy:
+  en: 71ed4942c6adba5b
+  zh: 991cd51fbdd35da2
+/deepseek-ai-dsh-compaction-threshold/use-this-package/where-the-cap-actually-binds:
+  en: ee7218d9d56989aa
+  zh: 8e09eb024f17d5e6
+/deepseek-ai-dsh-compaction-threshold/understand-the-implementation:
+  en: 592af7e68423bd1c
+  zh: ede943cbf1afc7d9
+/deepseek-ai-dsh-compaction-threshold/understand-the-implementation/design-decisions:
+  en: 364c2d3d4d83d3de
+  zh: b1fca3c7442e84e5
+/deepseek-ai-dsh-compaction-threshold/understand-the-implementation/source-map:
+  en: 0bf4ae3b420d966d
+  zh: f634a855b3127493
+/deepseek-ai-dsh-compaction-threshold/further-exploration:
+  en: 24b3d632e26fadb0
+  zh: 80b81f1d25392180
+/deepseek-ai-dsh-compaction-threshold/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-compaction-threshold/model-experience/compaction-trigger:
+  en: 71c91e46d299323c
+  zh: e8e572877ab05daf
+/deepseek-ai-dsh-compaction-threshold/model-experience/compaction-trigger/what-the-model-sees:
+  en: 4dc22fcb7ffec692
+  zh: 301029d7ec245e8b
+/deepseek-ai-dsh-compaction-threshold/model-experience/compaction-trigger/token-effect:
+  en: 624cd3780b3562d9
+  zh: e52dcde3d7fa9712
+/deepseek-ai-dsh-compaction-threshold/model-experience/compaction-trigger/kv-cache-effect:
+  en: 7a061a5e5573511a
+  zh: 8ef9b00383da937d
+/deepseek-ai-dsh-compaction-threshold/known-limitations-and-deferred-work:
+  en: 24e0dd3425f1e65a
+  zh: 6f7d3992e547b090
+/deepseek-ai-dsh-compaction-threshold/known-limitations-and-deferred-work/dev-note:
+  en: 87d847a7c1b260bb
+  zh: 1354a30a8c9fb288

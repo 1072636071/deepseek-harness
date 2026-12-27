@@ -528,6 +528,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Rewrites oversized current tool results through replayable single-node surface replacements before summary compaction.',
   },
   {
+    key: 'compactionThreshold',
+    pkg: 'compaction-threshold',
+    title: 'User compaction threshold policy',
+    mode: 'core',
+    consumers: ['compaction-basic'],
+    note: 'Reports the user-set window ratio and absolute token cap per route; the consumer reads it on every pressure check and keeps the root-plane instance visible across an isolated compaction group.',
+  },
+  {
     key: 'sessions',
     pkg: 'session',
     title: 'In-memory session store',

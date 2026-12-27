@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Komprimierungsschwelle",
+    "description": "Legt das Komprimierungsverhältnis des Kontexts und die absolute Token-Obergrenze des Benutzers fest."
+  }
+}

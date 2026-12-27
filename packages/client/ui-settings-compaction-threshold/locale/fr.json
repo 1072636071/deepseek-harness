@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Seuil de compactage",
+    "description": "Définit la proportion de compactage du contexte et le plafond absolu de jetons de l'utilisateur."
+  }
+}
