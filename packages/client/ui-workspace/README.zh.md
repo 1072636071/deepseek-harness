@@ -1,5 +1,5 @@
 ---
-description: "dsh Web 客户端的共享 Workspace 浏览器与选择器插件：分组或扁平的会话行、管理操作、由 slot 组合的 Session 行 action 与目录选择。"
+description: "dsh Web 客户端的共享 Workspace 浏览器与选择器插件：分组或扁平的会话行、编辑工作区对话框、管理操作、由 slot 组合的 Session 行 action 与目录选择。"
 kind: "package-reference"
 ---
 
@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-桌面端产品事件使用可选的[产品埋点服务](../product-analytics/README.zh.md)，不包含普通 Web 交互。
+桌面端和 Web 交互遵循[产品采集策略](../product-analytics/README.zh.md)。
 
 ## 概述
 
@@ -32,6 +32,19 @@ kind: "package-reference"
 未保存标题的历史会话显示本地化名称「未命名 / Untitled」，不使用目录名兜底。当前空会话仍显示「新会话」，其他空会话仍隐藏。重命名草稿使用已保存标题，无标题时留空；无标题行不提供标题复制。
 
 无 hover 时，工作区操作仅在展开时显示，会话的更多按钮始终显示，搜索结果操作保持可见。工具栏的提示气泡在侧边栏外渲染，避免被抽屉动画裁切。使用粗指针时，搜索和重命名输入框采用 16px 字号；精细指针下保留紧凑字号。
+
+<a id="workspace-folders"></a>
+### 工作区及其目录
+
+Workspace 是一组有名字的 Session，并拥有一个已保存的环境，即它的 `defaultEnvironmentId` 指向的那个。这个环境的资源就是工作区在 Host 所在机器上的各个目录；第一个是主目录，工作区的新 Session 从这里开始。这两种记录由 [Workspace 注册表](../../workspace/workspace/README.zh.md)负责，Session 可以写入哪些目录由[会话环境插件](../../session/session-environment/README.zh.md)决定。
+
+工作区行菜单里的**编辑工作区…**打开一个对话框，其中是工作区名称和它的**目录**：每个目录一行，显示目录名和父目录，悬停时显示完整路径。Host 报告不可用的目录（不存在，或者不是文件夹）显示警告三角，并在父目录的位置显示**不可用**标签；它的**设为主目录**禁用，仍然可以移除。有多个目录时，第一个带**主目录**标记；**设为主目录**把另一个目录移到首位；只剩一个目录时移除按钮禁用。**添加文件夹**打开 `workspace.dialogs.directoryFlow` slot 的目录流，该 slot 为空时不显示；占用方离开时，打开的目录流随之关闭；同一个目录选两次只列一次。菜单项需要该 Workspace 上的 `workspace/rename`。目录的各个控件还需要 `workspace/updateEnvironment`：请求指明的是环境而不是 Workspace，所以 Host 在 `global` 资源上判定这个调用；没有这项权限时，对话框只列出目录，不带控件；Host 尚未送达工作区的环境时，只列出工作区的主目录。
+
+**保存**只写入有变化的部分，不再询问：名称有变化时调用 `workspaces.rename`，随后目录列表有变化时调用 `workspaces.updateEnvironment(project.defaultEnvironmentId, resources)`，传入完整列表，主目录在前。环境里已有的目录保留它的资源，**添加文件夹**加入一项 `{ kind: 'dir', path }` 资源；对话框不提供种类的选择。工作区靠 id 区分，所以对话框接受与另一个工作区相同的名称，只拒绝空名称。没有改动的名称不写入。Host 拒绝保存时，对话框保持打开直到下一次编辑，并按 Host 的错误码用读者的语言说明原因：有文件夹不存在或不是文件夹、工作区已不存在，或一般的保存失败。列表里有目录带**不可用**标签时，第一种说明改为指向带标签的目录。读者可以修改列表时，列表下方有一行说明：目录的修改对该工作区的全部会话生效，已有会话从下一轮开始使用新的目录。在第一次编辑名称之前，名称栏跟随工作区名称的变化；在第一次编辑目录之前，列表跟随环境的变化。所以对话框打开期间别处做的改动会显示出来，不会被写回；编辑之后，保存写入的是编辑后的值。
+
+Host 不监视目录，所以由对话框去问。可以调用 `workspace/checkResources` 的读者（Host 和目录的写入一样在 `global` 资源上判定它）在对话框打开、已保存的列表变化、窗口重新获得焦点时，通过 `workspaces.checkResources` 询问已保存的目录。Host 因目录拒绝保存之后，对话框询问编辑后的列表，所以在对话框里新添加的目录也会被标出；在这次保存之前不询问新添加的目录。标签跟随 `workspaces.unavailableDirectories`；没有这项权限的读者看不到标签。
+
+空白 Session 始终留在创建它的目录里。保存让工作区换了主目录、而新会话页正显示该工作区的空白 Session 时，页面打开该工作区在新主目录下的空白 Session，并沿用被替换 Session 列出的 preset。主目录取自环境列表：保存先更新环境列表，工作区行随后才跟上。
 
 ### 重排序与视图选项
 
@@ -107,11 +120,11 @@ Session 行与 Workspace 行的可用操作来自浏览器根的访问 Hook：`u
 
 导航和启动恢复通过所选 Session 的 `follow` 获取投影，不会另行刷新该 Session 或其父会话的投影；例外是恢复已保存的空白会话时先重新加载该 Session 的投影，因为列表中的值是缓存提示，Host 非正常退出后可能落后于其日志。
 
-新会话、重新打开工作区和显式准备草稿向 Host 请求 Session 时，指明列表中第一个符合条件的空白会话。指明 preset 的请求会跳过列出其他 preset 的空白会话，因此创造模式入口等 preset 流程不会接管其他 preset 的草稿；未指明 preset 的请求可以指明任何符合条件的空白会话，由 Host 切换到其默认 preset。被复用的空白会话可能沿用创建时的 preset 装配。启动恢复指明已保存的空白会话。Host 以请求的 preset 复用该空白会话，请求未指明 preset 时使用其默认 preset；若该空白会话已开始、已离开该工作区或写锁被其他写者占用，Host 改为新建 Session；导航打开 Host 返回的 Session，不再尝试其他空白会话。带草稿选项的 `startSession`、`openWorkspace` 和 `connectWorkspace` 接受 `{ agentPreset }`，供开始前已确定 preset 的流程使用，例如创造模式入口；一次连接仅在与该工作区最近一次进行中的连接请求相同 preset 时与之合并，因此最新的请求总会到达 Host。启动恢复传入已保存空白会话日志记录的 preset，使草稿保留该 preset；当 Host 报告该 preset 不存在（`agent-preset/not-found`）或无法激活（`agent-preset/invalid`）时，启动恢复改为不带 preset 再请求一次，草稿在 Host 默认 preset 下继续。其他错误会中止请求：显式新建会话或在 hero 中选择工作区时，失败以短暂提示展示，引用 Host 的错误码和消息（例如 preset 挂载失败），非 Host 拒绝的失败则显示其自身消息；已被后续导航或 owner 销毁取代的请求不弹提示，启动恢复仍只报告到控制台。已释放的空白会话被复用时保留 slash 命令状态。后续导航会取消尚未完成的启动选择，并阻止失败的恢复在后续列表更新时重试。
+新会话、重新打开工作区和显式准备草稿向 Host 请求 Session 时，指明列表中第一个符合条件的空白会话。空白会话必须创建于工作区的主目录才符合条件：主目录是环境列表中该工作区环境的第一个目录；环境列表中没有该环境时，取工作区行携带的路径。指明 preset 的请求会跳过列出其他 preset 的空白会话，因此创造模式入口等 preset 流程不会接管其他 preset 的草稿；未指明 preset 的请求可以指明任何符合条件的空白会话，由 Host 切换到其默认 preset。被复用的空白会话可能沿用创建时的 preset 装配。已保存的空白会话创建于该目录时，启动恢复指明它；否则改用重新打开工作区时指明的空白会话。Host 以请求的 preset 复用该空白会话，请求未指明 preset 时使用其默认 preset；若该空白会话已开始、已离开该工作区或写锁被其他写者占用，Host 改为新建 Session；导航打开 Host 返回的 Session，不再尝试其他空白会话。带草稿选项的 `startSession`、`openWorkspace` 和 `connectWorkspace` 接受 `{ agentPreset }`，供开始前已确定 preset 的流程使用，例如创造模式入口；一次连接仅在与该工作区最近一次进行中的连接请求相同 preset 时与之合并，因此最新的请求总会到达 Host。启动恢复传入已保存空白会话日志记录的 preset，使草稿保留该 preset；当 Host 报告该 preset 不存在（`agent-preset/not-found`）或无法激活（`agent-preset/invalid`）时，启动恢复改为不带 preset 再请求一次，草稿在 Host 默认 preset 下继续。其他错误会中止请求：显式新建会话或在 hero 中选择工作区时，失败以短暂提示展示，引用 Host 的错误码和消息（例如 preset 挂载失败），非 Host 拒绝的失败则显示其自身消息；已被后续导航或 owner 销毁取代的请求不弹提示，启动恢复仍只报告到控制台。已释放的空白会话被复用时保留 slash 命令状态。后续导航会取消尚未完成的启动选择，并阻止失败的恢复在后续列表更新时重试。
 
 Workspace 和 Session 的启动基线均就绪后，空安装环境调用 `workspaces.initializeDefault`，创建或复用其空白 Session。选中该 Session 后输入框才可编辑，不会自动提交消息。后续导航或所属上下文销毁会阻止启动流程选中其结果。不符合首次使用条件时仍可选择文件夹，不显示错误。默认工作区创建失败时显示短暂提示，引导用户通过“选择工作区”选择文件夹，直到下次启动才重试。Session 创建失败沿用普通的恢复错误处理。登记成功的工作区在 Session 创建或后续提交失败时仍然保留。
 
-首次使用的目录名与其存储标题都是固定的，都不跟随读者语言：`workspaces.initializeDefault` 不携带任何名称，同一安装环境在切换语言后仍只有一个磁盘路径和一个存储标题。仍保留该自动标题的工作区，在本包展示它的所有位置——侧栏行及其悬浮卡片、搜索结果元信息、hero 选择器菜单、重命名与删除对话框——都通过控制器的 `workspaceDisplayTitle` 显示为本地化的默认名称。重命名对话框以屏幕上的标签作为初值，而判断确认是否需要保存用的是存储标题，因此对这类工作区直接确认未改动的初值即可固定该名称，该行不再跟随语言；重名检查按工作区身份而非标题排除目标自身。
+首次使用的目录名与其存储标题都是固定的，都不跟随读者语言：`workspaces.initializeDefault` 不携带任何名称，同一安装环境在切换语言后仍只有一个磁盘路径和一个存储标题。仍保留该自动标题的工作区，在本包展示它的所有位置——侧栏行及其悬浮卡片、搜索结果元信息、hero 选择器菜单、编辑工作区与删除对话框——都通过控制器的 `workspaceDisplayTitle` 显示为本地化的默认名称。编辑工作区对话框以屏幕上的标签作为初值，只有输入框的内容既不同于该标签、也不同于存储标题时才保存标题，因此对这类工作区保存未改动的名称不会写入标题，该行继续跟随语言。对话框接受与其他工作区相同的标题。
 
 本包注入 Client `remoteAccess` 服务，并提供根作用域标准 Hook `useWorkspaceAccess(workspaceId, action)`，回答当前 Peer 能否在某个 Workspace 资源上调用 `action`，以及 `ctx.uiWorkspace.whenAccess(workspaceId, action, callback)`，在该答案为 true 期间保持回调的效果，语义同 `ctx.remoteAccess.whenAccess`；快照语义归 [`dsh-api-remote-access`](../../api/remote-access/README.zh.md#client-face)。
 
@@ -131,11 +144,18 @@ Workspace 和 Session 的启动基线均就绪后，空安装环境调用 `works
 
 Session 行可通过 Tab 聚焦，使用不带修饰键的 Enter 或空格打开；Tab 也可移到行内操作按钮，组合键则继续交由全局快捷键处理。
 
-客户端调用方可以在 `uiWorkspace.startSession` 的第二参数中传入 `prompt`、`whenDraftExists` 与 `clearPreviousDraft`。提示词仅接受普通文字；结构化草稿由内部恢复和工作区携带流程处理。空稿直接采用提示词。目标已有文字或附件时，`whenDraftExists: 'keep'`（默认）保留原稿，`'replace'` 只用提示词替换目标 Session 的文字和内联引用、无提示词时清空，`'append'` 在原有文字之后另起段落追加提示词；附件在各种情况下都保留。只有未传 `whenDraftExists` 时，`clearPreviousDraft: true` 才等同 `'replace'`。在异步创建前捕获选项值，在导航提交前应用到准确保留的 binding。已被后续操作取代的导航不写内容；输入处于提交阻塞状态时拒绝准备并保留原选择。无论是否传入选项，都按上文所述选择并打开空白 Session，因此新会话会回到其未发送的草稿。[草稿初始化决策](../../../.agents/notes/implemented/architecture/2026-09-30-structured-draft-initialization.zh.md)说明输入 owner 的数据流。
+客户端调用方可以在 `uiWorkspace.startSession` 的第二参数中传入 `prompt`、`whenDraftExists` 与 `clearPreviousDraft`。提示词仅接受普通文字；结构化草稿由内部恢复和工作区携带流程处理。空稿直接采用提示词。目标已有文字或附件时，`whenDraftExists: 'keep'`（默认）保留原稿，`'replace'` 只用提示词替换目标 Session 的文字和内联引用、无提示词时清空，`'append'` 在原有文字之后另起段落追加提示词；附件在各种情况下都保留。只有未传 `whenDraftExists` 时，`clearPreviousDraft: true` 才等同 `'replace'`。在异步创建前捕获选项值，在导航提交前应用到准确保留的 binding。已被后续操作取代的导航不写内容；输入处于提交阻塞状态时拒绝准备并保留原选择。无论是否传入选项，都按上文所述选择并打开空白 Session，因此新会话会回到其未发送的草稿。[ui-conversation](../ui-conversation/README.zh.md) 说明输入 owner 的草稿持久化与恢复流程。
 
 ### 目录流子 slot
 
-每个注册各自声明一个**目录流子 slot**（`single` kind：`conversation.hero.workspace.directoryFlow`／`sidebar.workspaces.directoryFlow`），`workspace.picker` Factory 则声明 `workspace.picker.directoryFlow`；组合的选择器包 client half 向这三处填入其选取交互——`-native` 后端的无渲染 OS 选择器驱动，`-browse` 组合下则是应用内浏览对话框。平铺显示的**添加工作区…** 操作仅在当前界面的 slot 被占用时渲染；slot 为空意味着该组合没有目录选择能力。侧栏的添加工作区操作保留已有空白 Session 及其草稿。本包持有触发与接纳：占用方通过 slot 的属主交互约定（`open`/`busy`/`onPicked`/`onCancel`/`onError`）每次打开上报一个所选路径，owner 通过对象层接纳它，并等待 Workspace 列表投影刷新后才选中已提交的 Workspace。
+每个注册各自声明一个**目录流子 slot**（`single` kind：`conversation.hero.workspace.directoryFlow`／`sidebar.workspaces.directoryFlow`），`workspace.picker` Factory 声明 `workspace.picker.directoryFlow`，编辑工作区对话框条目声明 `workspace.dialogs.directoryFlow`；组合的选择器包 client half 向这四处填入其选取交互——`-native` 后端的无渲染 OS 选择器驱动，`-browse` 组合下则是应用内浏览对话框。平铺显示的**添加工作区…** 操作和对话框的**添加文件夹**仅在各自界面的 slot 被占用时渲染；slot 为空意味着该组合没有目录选择能力。侧栏的添加工作区操作保留已有空白 Session 及其草稿。本包持有触发与接纳：占用方通过 slot 的属主交互约定（`open`/`busy`/`onPicked`/`onCancel`/`onError`）每次打开上报一个所选路径，owner 通过对象层接纳它，并等待 Workspace 列表投影刷新后才选中已提交的 Workspace。对话框的 slot 则把所选路径加入正在编辑的目录列表。
+
+编辑工作区对话框是 `shell.overlay` 条目 `workspace.edit-project`，一次只响应一个请求；后来的请求会替换已打开的对话框。工作区行菜单和 `ctx.uiWorkspace.editProject` 都通过设置这个请求来打开对话框。该条目经自己注入的 hook 从 `ctx.workspaces.environments` 读取环境，不经过 root 标准 Hook。
+
+<a id="header-actions"></a>
+### 区头 action
+
+宽侧栏的区头紧接在**添加工作区**按钮之后渲染 root 作用域的 `sidebar.workspaces.header.action` 列表。这个列表的存在，只是为了让实验包能够提供自己添加工作区的方式，而本包无需了解它；它不构成随附某个控件的承诺，目前也没有任何正式包注册条目，因此区头与没有该列表时相同。它供以本机目录流之外的途径添加工作区的包使用，例如添加另一台机器上的文件夹。条目拥有自己的控件以及它打开的每个对话框。它在区头中只渲染一个按钮，别无其他：共享的 `Button`，内含一个 16px 的图标，带有 `aria-label`，并包在提示显示于其下方的共享 `Tooltip` 中。区头为该按钮提供与自身按钮相同的尺寸、颜色、悬停填充和焦点环。它的 owner props `WorkspaceHeaderActionOwnerProps` 包含 `busy` 和 `addWorkspace(path)`。区头的目录流打开期间，或某个目录正在被接纳期间，`busy` 为 true，条目在此期间禁用自己的按钮。`addWorkspace` 为本机上已存在的目录添加工作区，方式与区头处理所选目录时相同：创建 Workspace（该目录已是 Workspace 时则找到它），在其中打开一个新 Session，保留已有的空白 Session 及其草稿，并且在 Host 应答之前区头保持 busy。同一时间只有一个交互在添加工作区，因此在区头的目录流打开期间，或某个目录正在被接纳期间，调用会被拒绝。Workspace 已添加并且已请求其 Session 后，promise 解析为 true。它在两种情况下解析为 false：Host 拒绝了该目录，此时文件夹错误对话框显示这一失败，且不带**重新选择**；或者调用被拒绝且没有改变任何内容，原因是另一个交互正在进行，或侧栏的浏览区域没有渲染。它从不 reject。只有注册了条目时，区头才在一个单独的元素中渲染该列表，因此没有条目的组合保持区头的 DOM 结构不变；在没有条目渲染出内容期间，区头的布局与没有该列表时相同。展开的搜索会把这些 action 连同区头自己的按钮一起隐藏，折叠栏则不渲染它们。该列表不依赖目录流：在目录流是操作系统选择器的组合中，或在没有目录流的组合中，条目同样显示。
 
 ### 可复用的 Workspace 选择器
 
@@ -259,13 +279,13 @@ Workspace 基线就绪后，浏览器持久化的展开状态和 Session 顺序�
 
 Workspace 和 Session 的原生拖拽预览使用不可交互的离屏副本，在主题侧栏底色上保留行尺寸和缩进。行组件显式请求 `--dsh-sidebar-row-padding`、`--dsh-sidebar-label-gap` 和 `--dsh-sidebar-paint-inset`；预览复制这些变量的计算值，计算后的起始侧内边距则保留 Workspace 树的层级缩进。[useRowDragPreview](../ui-primitives/src/client/useRowDragPreview.ts) 在拖拽结束、替换预览或行卸载时移除副本。预览不改变原行的背景或拖放事件处理。如果浏览器拒绝自定义拖拽图片，则移除副本并继续原生拖动。
 
-展开时，工作区浏览器最高为一个侧栏视口（`100cqh`），搜索展开时高度正好等于一个视口。工具栏保持普通布局，位于列表区域上方；列表区域是该区块自己的纵向滚动容器，因此列表行止于工具栏下沿，不会从透明工具栏下方经过。工具栏保持 36px 高，居中的搜索框展开为 32px 高，并与新会话按钮同宽。打开搜索只聚焦输入框，不滚动。搜索展开时区块保持完整高度，因此结果较少或为空时工具栏保持原位。展开时，列表区域通过 `useSectionScroller().bindScrollerRef` 绑定自身，侧栏会把视口上的滚轮滚动继续交给列表。侧栏视口仍可向下滚动时，滚动状态容器查询让列表不接受原生滚动。列表区域向右延伸到距侧栏边缘 2px 处放置滚动条，并用内边距让列表行回到侧栏的左右内边距位置。
+展开时，工作区浏览器最高为一个侧栏视口（`100cqh`），搜索展开时高度正好等于一个视口。工具栏保持普通布局，位于列表区域上方；列表区域是该区块自己的纵向滚动容器，因此列表行止于工具栏下沿，不会从透明工具栏下方经过。工具栏保持 36px 高，居中的搜索框展开为 32px 高，并与新会话按钮同宽。打开搜索只聚焦输入框，不滚动。搜索展开时区块保持完整高度，因此结果较少或为空时工具栏保持原位。展开时，列表区域通过 `useSectionScroller().bindScrollerRef` 绑定自身，侧栏会把视口上的滚轮滚动继续交给列表。侧栏视口仍可向下滚动时，滚动状态容器查询让列表不接受原生滚动。侧栏在绑定的滚动容器上设置 `data-sidebar-scrollbar-quiet` 时，列表区域让滑块淡出。列表区域向右延伸到距侧栏边缘 2px 处放置滚动条，并用内边距让列表行回到侧栏的左右内边距位置。
 
 工作区浏览器依赖 ui-sidebar 为 `sidebar.workspaces` 提供的约定：插槽级 `useSectionScroller` hook；一个作为最近尺寸容器、高度等于侧栏视口的祖先，供 `100cqh` 使用；以及作为最近滚动状态容器的侧栏视口。不要在中间插入更近的尺寸容器或滚动状态容器。浏览器在侧栏视口内渲染的浮层必须使用 portal，因为该尺寸容器是 `position: fixed` 后代的包含块。工具栏带有 `data-sidebar-workspace-header`，列表区域带有 `data-sidebar-list-area`，二者是供测试和集成方定位的稳定标记。当前布局约定为 36px 工具栏，普通布局间距为零。
 
 ### 悬浮卡片
 
-Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Workspace 卡片会写入其完整目录路径，激活非空白 Session 卡片则会写入其完整显示标题。临时的空白「新会话」卡片保持只读，因为其本地化标签是占位文案，并非会话内容。Session 卡片（包括空白「新会话」卡片）在标题下方显示其工作目录，POSIX 主目录前缀缩写为 `~`；Host 未报告目录或目录为空时省略该行。 Session 卡片在卡片打开期间还会在相对时间与行尾状态行之间渲染 `sidebar.session.row.hover` seat，与行自身状态无关。同一物理列表中的首张 Workspace 或 Session 卡片等待 800ms；实际显示一张后，移到该列表的其他 Workspace 或 Session 会立即替换卡片。列表与其当前活动的 portal 卡片构成一次指针交互：进入卡片阅读或复制后，移到相邻 Workspace 或 Session 仍会立即切换。指针离开两者后，共享等待在活动卡片通过原有指针宽限及关闭生命周期关闭时重置，不另设分组计时器。列表没有活动卡片时，指针离开便立即重置等待。小型操作提示与右侧悬浮卡片同时显示；置顶、归档、Workspace 新建会话及搜索结果取消归档的提示通过 portal 保持在卡片上层。悬停操作按钮（包括「更多」）保留卡片；打开「更多」菜单或开始拖拽 Session 会关闭卡片。
+Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Workspace 卡片会写入其完整目录路径，激活非空白 Session 卡片则会写入其完整显示标题。临时的空白「新会话」卡片保持只读，因为其本地化标签是占位文案，并非会话内容。Session 卡片（包括空白「新会话」卡片）在标题下方显示其工作目录，POSIX 主目录前缀缩写为 `~`；Host 未报告目录或目录为空时省略该行。 Session 卡片在卡片打开期间还会在相对时间与行尾状态行之间渲染 `sidebar.session.row.hover` seat，与行自身状态无关。同一物理列表中的首张 Workspace 或 Session 卡片等待 800ms；实际显示一张后，移到该列表的其他 Workspace 或 Session 会立即替换卡片。列表与其当前活动的 portal 卡片构成一次指针交互：进入卡片阅读或复制后，移到相邻 Workspace 或 Session 仍会立即切换。指针离开两者后，共享等待在活动卡片通过原有指针宽限及关闭生命周期关闭时重置，不另设分组计时器。列表没有活动卡片时，指针离开便立即重置等待。小型操作提示与右侧悬浮卡片同时显示；置顶、归档、Workspace 新建会话及搜索结果取消归档的提示通过 portal 保持在卡片上层。悬停操作按钮（包括「更多」）保留卡片；打开「更多」菜单或开始拖拽 Session 会关闭卡片。搜索结果显示与其列表行相同的 Session 悬浮卡片，包括 `sidebar.session.row.hover` slot；未命名的结果不复制任何内容。
 
 </details>
 
@@ -305,7 +325,13 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
 - **没有 Session 删除**：会话可以归档但绝不会被删除；已归档的行通过「已归档会话」视图筛选与搜索结果中的取消归档操作原位恢复，删除 Workspace 注册记录不会删除 Session。
 - **待处理的用户交互不会聚合到工作区行或文件夹行上**：上述状态点只覆盖需处理、运行中、未查看、有会话与无会话；折叠分组内正在等待审批、计划审阅或回答的 Session 不会点亮工作区行或文件夹行指示，只有展开该分组后才可见。
 - **树形列表键盘导航尚不完整**：Workspace 行和搜索结果行不接受 Tab 聚焦，浏览器树形列表也未实现方向键导航。
+- **只能浏览工作目录**：文件树、`@` 文件引用、轮次变更和 Git 面板只显示 Session 的工作目录；[会话面板](../ui-session-panel/README.zh.md)写出 Session 创建时所在的目录，并把工作区的其余目录列在它之后，不显示其中的内容。
+- **工作区的目录都在 Host 所在机器上**：编辑工作区对话框不能添加其他机器上的目录。
+- **目录是否可用靠询问，不靠监视**：**不可用**标签反映 Host 最近一次的答案；对话框保持在前台期间被删除或放回的目录，要到窗口重新获得焦点或一次保存被拒绝时才更新状态。
+- **新会话页换到另一个主目录后，草稿从空白开始**：保存前在页面上输入的文字留在原主目录的空白会话里，侧栏不显示这个会话；该目录再次成为主目录时，文字随之回来。
 - **原生文件夹选择依赖本地 Host 载体**：在 `-native` 组合下，进程内部署或远程浏览器部署无法打开本地操作系统对话框；可远程的选取是 `-browse` 组合的应用内流程。
+- **区头 action 没有折叠形态**：折叠的侧栏只显示**添加工作区**按钮，因此包为区头注册的 action 只能在宽侧栏中到达。
+- **侧栏区头只有容纳一个 action 的空间**：只有一个 action 时，区头标签保持它被限制到的区头宽度的 45%。此后每多一个 action 就从标签那里占去 32px，标签缩短为省略号：在最窄的侧栏（264px）中，两个 action 旁的标签保留 76px，三个时保留 44px，四个时保留 12px，第五个 action 在区头中放不下。
 
 <a id="dev-note"></a>
 ### 开发备注

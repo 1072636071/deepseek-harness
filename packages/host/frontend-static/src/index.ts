@@ -1,19 +1,7 @@
 /**
- * @deepseek-ai/dsh-host-frontend-static — SPA dist server over the webserver
- * fallback seat: a webserver resource serving the built frontend directory
- * with explicit index entry points. A readable index renders at the dist root
- * and configured index path; missing paths return 404, traversal outside the
- * dist root is 403, unknown extensions ship as octet-stream, and non-GET/HEAD
- * is 405. An HTTP index request first passes Connection's browser
- * authentication and renders for its admitted Peer; an in-process read renders
- * for the Peer its caller admitted. Both renders go through the webserver's
- * index render (structured injection rows, then raw taps). Non-index assets
- * stay public; every served file, including the rendered index, carries a weak
- * ETag with `cache-control: no-cache` and answers a matching `If-None-Match`
- * with 304, so a page revalidates the document before reusing it. The dist
- * location is workspace knowledge of the composing application, so `distIndex`
- * is typically supplied through a `!!js` expression, never hardcoded by a
- * deployment.
+ * Serves public assets with conditional caching. Render the index for the admitted Peer without caching
+ * it. HTTP requests require browser authentication and in-process callers supply the Peer.
+ * @see [What the server enforces](../README.md#what-the-server-enforces)
  * @module @deepseek-ai/dsh-host-frontend-static
  */
 
@@ -75,11 +63,6 @@ function bytesBody(bytes: Uint8Array): ReadableStream<Uint8Array> {
   })
 }
 
-/** Weak validator over the served bytes; gzip changes the transferred bytes. */
-function weakEtag(body: string | Uint8Array<ArrayBuffer>): string {
-  return `W/"${createHash('sha1').update(body).digest('base64url')}"`
-}
-
 /**
  * Answer one GET or HEAD dist request; the webserver answers any other method
  * with 405 before a resource runs. A malformed percent-escape or a filesystem
@@ -90,10 +73,9 @@ function weakEtag(body: string | Uint8Array<ArrayBuffer>): string {
  * @param renderIndex - present for index requests to turn the raw index.html
  * into the served document; omitted for ordinary static files.
  * @returns the dist response; a HEAD response carries the GET status and
- * headers without a body. Every served file carries `cache-control: no-cache`
- * and a weak ETag from a SHA-1 of its served bytes — the rendered document for
- * the index — and a request whose `If-None-Match` equals that ETag receives an
- * empty 304.
+ * headers without a body. A file other than the index carries
+ * `cache-control: no-cache` and a weak ETag from a SHA-1 of its bytes, and a
+ * request whose `If-None-Match` equals that ETag receives an empty 304.
  */
 async function serveStatic(
   request: Request, distRoot: string, distIndex: string,
@@ -105,16 +87,19 @@ async function serveStatic(
   // suffix would reject every legitimate subpath as traversal.
   if (target !== distRoot && !target.startsWith(distRoot + sep)) return new Response(null, { status: 403 })
   let body: string | Uint8Array<ArrayBuffer>
-  let contentType: string
+  let headers: Record<string, string>
   try {
-    if (target === distRoot || target === distIndex) {
+    if (renderIndex !== undefined) {
       const html = await readFile(distIndex, 'utf8')
       request.signal.throwIfAborted()
-      body = renderIndex === undefined ? html : renderIndex(html)
-      contentType = HTML_MIME
+      body = renderIndex(html)
+      headers = { 'content-type': HTML_MIME }
     } else {
       body = await readFile(target)
-      contentType = MIME[extname(target)] ?? 'application/octet-stream'
+      // Weak: gzip changes the transferred bytes.
+      const cache = { 'cache-control': 'no-cache', etag: `W/"${createHash('sha1').update(body).digest('base64url')}"` }
+      if (request.headers.get('if-none-match') === cache.etag) return new Response(null, { status: 304, headers: cache })
+      headers = { 'content-type': MIME[extname(target)] ?? 'application/octet-stream', ...cache }
     }
   } catch (error) {
     // Only absent or non-file targets are 404; other filesystem failures reach
@@ -122,11 +107,6 @@ async function serveStatic(
     if (!STATIC_MISS_CODES.has((error as NodeJS.ErrnoException).code)) throw error
     return new Response(null, { status: 404 })
   }
-  // The index is validated over its rendered document, so injected boot data
-  // that changes between builds also changes the validator.
-  const cache = { 'cache-control': 'no-cache', etag: weakEtag(body) }
-  if (request.headers.get('if-none-match') === cache.etag) return new Response(null, { status: 304, headers: cache })
-  const headers = { 'content-type': contentType, ...cache }
   if (request.method === 'HEAD') return new Response(null, { status: 200, headers })
   return new Response(typeof body === 'string' ? body : bytesBody(body), { status: 200, headers })
 }

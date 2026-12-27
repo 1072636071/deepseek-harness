@@ -91,16 +91,26 @@ export function apply(ctx: Context): void {
     async execute(args) {
       const includeSessions = args.includeSessions ?? false
       const checkMissing = args.checkMissing ?? false
-      const workspaces = await Promise.all(ctx.workspaceRegistry.list().map(async workspace => ({
-        id: workspace.id,
-        title: workspace.title,
-        path: workspace.path,
-        sessionCount: workspace.sessionIds.length,
-        createdAt: workspace.createdAt,
-        updatedAt: workspace.updatedAt,
-        ...(includeSessions ? { sessionIds: workspace.sessionIds.map(sessionId => String(sessionId)) } : {}),
-        ...(checkMissing ? { status: await workspace.status() } : {}),
-      })))
+      const environments = ctx.workspaceRegistry.environments
+      const workspaces = await Promise.all(ctx.workspaceRegistry.list().map(async (workspace) => {
+        // The Workspace record itself names no directory; its default environment's main directory is the canonical path.
+        const path = environments.mainDirectory(workspace.defaultEnvironmentId)
+        let status: 'missing-dir' | 'ok' | undefined
+        if (checkMissing) {
+          const unavailable = await environments.unavailable([{ kind: 'dir', path }])
+          status = unavailable.length > 0 ? 'missing-dir' : 'ok'
+        }
+        return {
+          id: workspace.id,
+          title: workspace.title,
+          path,
+          sessionCount: workspace.sessionIds.length,
+          createdAt: workspace.createdAt,
+          updatedAt: workspace.updatedAt,
+          ...(includeSessions ? { sessionIds: workspace.sessionIds.map(sessionId => String(sessionId)) } : {}),
+          ...(status === undefined ? {} : { status }),
+        }
+      }))
       return { workspaces }
     },
   }))

@@ -36,8 +36,6 @@ import type {
 } from './types.ts'
 
 export type * from './types.ts'
-export { MAX_FOLDER_TITLE_LENGTH, workspaceFoldersDomainSpec } from './spec.ts'
-export type { WorkspaceFolderRecord, WorkspaceFoldersDomainState } from './spec.ts'
 
 /** Plugin config. */
 export interface Config {
@@ -60,7 +58,7 @@ declare module '@deepseek-ai/cordis' {
  * @param id - Raw folder id string.
  * @returns the same string, branded at compile time.
  */
-export function WorkspaceFolderId(id: string): FolderId {
+function WorkspaceFolderId(id: string): FolderId {
   return brandString<FolderId>(id)
 }
 
@@ -265,12 +263,16 @@ export class WorkspaceFolders extends TypertRemoteService {
   }
 
   private requireTable(): KvTable<FolderId, WorkspaceFolderRecord> {
-    if (this.table === undefined) throw new Error('workspace folder registry is not started yet')
+    if (this.table === undefined) {
+      throw /* plain-error: lifetime invariant; registry rejects use before start completes. */ new Error('workspace folder registry is not started yet')
+    }
     return this.table
   }
 
   private requireState(): WorkspaceFoldersDomainState {
-    if (this.state === undefined) throw new Error('workspace folder registry is not started yet')
+    if (this.state === undefined) {
+      throw /* plain-error: lifetime invariant; registry rejects use before start completes. */ new Error('workspace folder registry is not started yet')
+    }
     return this.state
   }
 

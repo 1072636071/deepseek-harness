@@ -9,7 +9,7 @@ const sid = (id: string): SessionId => id as SessionId
 function row(id: string, blank = false): SessionNode {
   return {
     id: sid(id), title: id, blank, running: false, runningSubagentCount: 0,
-    completed: false, pinned: false, archived: false, updatedAt: 0,
+    completed: false, failed: false, pinned: false, archived: false, updatedAt: 0,
   }
 }
 

@@ -1,17 +1,7 @@
 /**
- * The agent-preset row on the new-session screen, beside the workspace
- * picker.
- *
- * It lives here rather than in the composer because the choice is only
- * available before a conversation starts: once a turn has run, the session's
- * history was produced under that preset's tools and the host refuses to swap
- * them. A control that spends most of its life disabled belongs on the screen
- * where it still works.
- *
- * Every selectable preset is its own button, so the row states the whole
- * roster at once and the pressed one is where the next session starts. The row
- * opens on the staged choice, which starts as the deployment default. Picking
- * stages; the choice reaches a session when one becomes current.
+ * Stages a preset for the next blank Session. Started Sessions without a recorded preset make their choice
+ * in {@link AgentPresetComposerSeat} instead.
+ * @see [Use this package](../../README.md#use-this-package)
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'

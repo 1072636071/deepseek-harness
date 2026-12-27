@@ -25,7 +25,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 /** Required Client Remote services. */
-export const inject = ['remote', 'remote.workspaceFolders']
+export const inject = ['remote', 'remote:workspaceFolders']
 
 /**
  * Install Client folder state and load the first projection.

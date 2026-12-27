@@ -11,6 +11,8 @@ import Loader, { type ModuleLoaderV2 } from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import Storage from '@deepseek-ai/dsh-storage'
@@ -57,6 +59,8 @@ async function boot(): Promise<{ ctx: Context; root: string }> {
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
     '- name: test-storage-world',
+    "- name: '@deepseek-ai/dsh-session-data-persisted'",
+    "- name: '@deepseek-ai/dsh-session-projection'",
     "- name: '@deepseek-ai/dsh-system-prompt'",
     "- name: '@deepseek-ai/dsh-tools'",
     "- name: '@deepseek-ai/dsh-tool-registry-native'",
@@ -72,6 +76,8 @@ async function boot(): Promise<{ ctx: Context; root: string }> {
   ctx.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['test-storage-world', TestStorageWorld],
+    ['@deepseek-ai/dsh-session-data-persisted', PersistedSessionDataService],
+    ['@deepseek-ai/dsh-session-projection', SessionProjections],
     ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
     ['@deepseek-ai/dsh-tools', ToolRuntime],
     ['@deepseek-ai/dsh-tool-registry-native', NativeToolRegistry],

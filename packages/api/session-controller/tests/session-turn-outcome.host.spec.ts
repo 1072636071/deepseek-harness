@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createLiveSession, MemorySessionDataService, registerTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
@@ -39,7 +39,7 @@ async function harness(): Promise<{
     ctx,
     remote: await createSessionTestRemote(ctx, { defaultModelSelection: () => ({ provider: 'p', model: 'm' }), cwd: '/tmp' }),
     attach: async (session) => {
-      await ctx.agents.register({ id: session.id, session, status: 'idle', ctx } as Agent)
+      await registerTestAgent(ctx, { id: session.id, session, status: 'idle', ctx } as Agent)
     },
     createSession: async () => await createLiveSession(ctx, { id: sessionId(), meta: { cwd: '/tmp' } }),
   }

@@ -30,7 +30,7 @@ const sessionState = (items: readonly SessionSummary[]): SessionListState => ({
   projectionsBySession: {},
 })
 const workspace = (id: string, sessionIds: string[], title = id): WorkspaceView => ({
-  workspaceId: wid(id), path: `/projects/${id}`, title,
+  workspaceId: wid(id), defaultEnvironmentId: `env-${id}` as never, path: `/projects/${id}`, title,
   sessionIds: sessionIds.map(sid), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const workspaceState = (items: readonly WorkspaceView[]): WorkspaceSnapshot => ({
@@ -70,6 +70,9 @@ function renderFolderBrowser(groupBy: 'folder' | 'flat' = 'folder') {
   const controls = createWorkspaceShortcutControls()
   const props: WorkspaceBrowserProps = {
     useShortcuts: select => select([]),
+    useHeaderActionCount: select => select(0),
+    useSearchRetryMs: select => select(undefined),
+    useSearchRetryMaxMs: select => select(undefined),
     useWorkspaceShortcuts: bindSnapshotSelector(controls.state),
     requestSearch: controls.search,
     requestAddWorkspace: controls.add,
@@ -77,6 +80,7 @@ function renderFolderBrowser(groupBy: 'folder' | 'flat' = 'folder') {
     setDirectoryBusy: controls.directoryBusy,
     requestSessionRename: controls.rename,
     wide: true,
+    collapsed: false,
     expandSidebar: vi.fn(),
     useSessions: hook(sessions),
     useSessionStatus: hook(noPendingInteraction),
@@ -94,10 +98,9 @@ function renderFolderBrowser(groupBy: 'folder' | 'flat' = 'folder') {
     useContextMenu: contextMenuHook(),
     startSession: vi.fn(),
     open: vi.fn(),
-    searchSessions: vi.fn(async () => ({ items: [], hasMore: false })),
+    searchSessions: async function* (): AsyncGenerator<{ readonly type: 'done'; readonly hasMore: boolean; readonly available: boolean; readonly complete: boolean }> { yield { type: 'done', hasMore: false, available: true, complete: true } },
     searchResultLimit: 20,
     notifyArchivedNotOpenable: vi.fn(),
-    renameWorkspace: vi.fn(async () => {}),
     deleteWorkspace: vi.fn(async () => {}),
     unarchiveSession: vi.fn(async () => {}),
     insertWorkspaceBefore: vi.fn(async () => {}),

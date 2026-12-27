@@ -32,6 +32,8 @@ The package injects the Client `remoteAccess` service and publishes Session acce
 
 `ctx.uiSession.provide()` contributions form the Session standard-source roster. Every provide and disposal rebuilds the bindings and then advances the adapter's `rosterRevision`; the Slot registry forwards that revision to the shared roster epoch, so a contained crash caused by a withdrawn Session seat retries when the seat returns, with no root binding publish involved. A withdrawal logs each removed seat by the prop consumers render, and a seat that never returns keeps its crash face.
 
+`ctx.uiSession` has the type `UiSessionService`. A package that provides a sub-service `x` as the Cordis service `uiSession:x`, read as `ctx.uiSession.x`, merges the member `x` into that interface; [`dsh-client-ui-session-status`](../ui-session-status/README.md) provides `ctx.uiSession.sessionStatus` this way.
+
 <a id="model-experience"></a>
 ## Model Experience
 

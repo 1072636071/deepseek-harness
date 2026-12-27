@@ -32,6 +32,8 @@ kind: "package-reference"
 
 `ctx.uiSession.provide()` 的贡献构成 Session 标准 source 名单。每次 provide 与释放都会重建绑定，随后推进 adapter 的 `rosterRevision`；Slot 注册表把该 revision 转发到共用的名单 epoch，因此由被撤走 Session 座位引发的被隔离崩溃，会在座位返回时重试，且不涉及任何根级绑定发布。撤走时按消费方渲染所用的 prop 逐个记录被移除的座位，永不返回的座位则保留其崩溃面。
 
+`ctx.uiSession` 的类型是 `UiSessionService`。以 Cordis 服务 `uiSession:x` 提供子服务 `x`、并以 `ctx.uiSession.x` 读取的包，把成员 `x` 声明合并进该接口；[`dsh-client-ui-session-status`](../ui-session-status/README.zh.md) 就以这种方式提供 `ctx.uiSession.sessionStatus`。
+
 <a id="model-experience"></a>
 ## 模型体验
 

@@ -24,6 +24,7 @@
   --mono:ui-monospace,"SF Mono","JetBrains Mono",Consolas,"Cascadia Code",monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
 }
+/* css-selector-gate: book-wide box-sizing reset for a static teaching page with no component stylesheet scoping. */
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{

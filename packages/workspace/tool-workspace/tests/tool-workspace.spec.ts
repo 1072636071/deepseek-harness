@@ -3,6 +3,8 @@ import { Context, FiberState } from '@deepseek-ai/cordis'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
@@ -21,14 +23,24 @@ interface FakeWorkspaceOptions {
   readonly missingDir?: boolean
 }
 
+/** Per-workspace environment facts the fake registry resolves by environment id or path. */
+interface FakeEnvironment {
+  readonly defaultEnvironmentId: string
+  readonly path: string
+  readonly status: () => Promise<'ok' | 'missing-dir'>
+}
+
+const fakeEnvironments = new WeakMap<Workspace, FakeEnvironment>()
+
 /** Build one registry-compatible workspace plus its live directory-status spy. */
 function fakeWorkspace(options: FakeWorkspaceOptions) {
   const status = vi.fn(async (): Promise<'ok' | 'missing-dir'> =>
     options.missingDir === true ? 'missing-dir' : 'ok')
+  const defaultEnvironmentId = `env-${options.id}`
   const workspace: Workspace = {
     id: WorkspaceId(options.id),
+    defaultEnvironmentId: defaultEnvironmentId as never,
     title: options.title,
-    path: options.path,
     createdAt: '2026-10-01T00:00:00.000Z',
     updatedAt: '2026-10-02T00:00:00.000Z',
     sessionIds: (options.sessionIds ?? []).map(id => SessionId(id)),
@@ -37,19 +49,43 @@ function fakeWorkspace(options: FakeWorkspaceOptions) {
     insertSessionBefore: vi.fn(async () => {}),
     detachSession: vi.fn(async () => {}),
     getSessionHeaders: vi.fn(() => []),
-    status,
   }
+  fakeEnvironments.set(workspace, { defaultEnvironmentId, path: options.path, status })
   return { workspace, status }
+}
+
+/** Fake EnvironmentStore resolving the environments owned by the given workspace fakes. */
+function environmentStore(workspaces: readonly Workspace[]) {
+  const environments = workspaces.map(workspace => fakeEnvironments.get(workspace)!)
+  return {
+    mainDirectory: (id: string) => {
+      const match = environments.find(environment => environment.defaultEnvironmentId === id)
+      if (match === undefined) throw new Error(`unknown environment ${id}`)
+      return match.path
+    },
+    unavailable: async (resources: readonly { kind: string; path?: string }[]) => {
+      const missing: { kind: string; path?: string }[] = []
+      for (const resource of resources) {
+        const match = environments.find(environment => environment.path === resource.path)
+        if (match !== undefined && await match.status() === 'missing-dir') missing.push(resource)
+      }
+      return missing
+    },
+  }
 }
 
 /** Boot the tool over a controllable fake registry (or none, for the inject case). */
 async function harness(workspaces: readonly Workspace[] = [], options: { registry?: boolean } = {}) {
   const ctx = new Context()
+  await ctx.plugin(PersistedSessionDataService)
+  await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeToolRegistry)
   const list = vi.fn(() => [...workspaces])
-  if (options.registry !== false) ctx.provide('workspaceRegistry', { list } as never)
+  if (options.registry !== false) {
+    ctx.provide('workspaceRegistry', { list, environments: environmentStore(workspaces) } as never)
+  }
   const fiber = await ctx.plugin(ToolWorkspace)
   return { ctx, fiber, list }
 }
@@ -106,7 +142,7 @@ describe('workspace_list registration', () => {
 
     await ctx.fiber.dispose()
 
-    expect(tools.get('workspace_list')).toBeUndefined()
+    expect(() => tools.get('workspace_list')).toThrow()
     expect(ctx.get('tools')).toBeUndefined()
   })
 

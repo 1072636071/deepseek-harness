@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { openPanelFromMore, newEnglishPage } from './support.ts'
+import { newEnglishPage } from './support.ts'
 
 const bundle = fileURLToPath(new URL('../../../packages/experimental/voice-input-bundle', import.meta.url))
 const expected = fileURLToPath(new URL('./expected/voice-setup.expected.md', import.meta.url))
@@ -19,8 +19,10 @@ it('offers sign-in or local setup when a signed-out user enables the voice plugi
   resources.browser = browser
   const page = await newEnglishPage(browser), tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl)
-  await openPanelFromMore(page, 'en', 'Plugins')
-  const toggle = page.getByRole('switch', { name: 'Enable Voice input', exact: true })
+  await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+  await page.getByRole('button', { name: 'Voice input', exact: true }).click()
+  const detail = page.locator('[data-plugin-detail="@deepseek-ai/dsh-experimental-voice-input-bundle"]')
+  const toggle = detail.getByRole('switch', { name: 'Enable Voice input', exact: true })
   await toggle.waitFor()
   expect(await toggle.getAttribute('aria-checked')).toBe('false')
   const dialog = page.getByRole('dialog', { name: 'Prepare speech recognition', exact: true })
@@ -32,9 +34,9 @@ it('offers sign-in or local setup when a signed-out user enables the voice plugi
   await dialog.waitFor({ state: 'hidden' })
   expect(await toggle.getAttribute('aria-checked')).toBe('true')
   const card = page.locator('[data-plugin-package="@deepseek-ai/dsh-experimental-voice-input-bundle"]')
-  expect(await card.getByRole('status').textContent()).toBe('')
+  expect(await card.getAttribute('data-enabled')).toBe('true')
   await toggle.click()
-  await page.getByRole('switch', { name: 'Enable Voice input', exact: true, checked: false }).click()
+  await detail.getByRole('switch', { name: 'Enable Voice input', exact: true, checked: false }).click()
   await dialog.getByRole('button', { name: 'Download local model', exact: true }).click()
   await page.getByRole('button', { name: 'Download and prepare', exact: true }).waitFor()
   expect(await dialog.count()).toBe(0)

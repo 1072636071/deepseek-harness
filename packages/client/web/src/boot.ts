@@ -36,8 +36,9 @@ function staleReloadAttempted(): boolean {
 function markStaleReload(): void {
   try {
     globalThis.sessionStorage.setItem(STALE_RELOAD_KEY, '1')
-  } catch {
+  } catch (error) {
     // Blocked storage cannot hold the guard; the recovery button still reloads.
+    void error
   }
 }
 
@@ -45,8 +46,9 @@ function markStaleReload(): void {
 function clearStaleReloadGuard(): void {
   try {
     globalThis.sessionStorage.removeItem(STALE_RELOAD_KEY)
-  } catch {
+  } catch (error) {
     // Blocked storage holds no guard to clear.
+    void error
   }
 }
 

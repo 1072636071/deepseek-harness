@@ -21,7 +21,6 @@ import { createWorkspaceShortcutControls } from '../src/client/shortcuts.ts'
 import { createWorkspaceViewStore } from '../src/client/stores.ts'
 import { WorkspaceBrowser } from '../src/client/rows/WorkspaceBrowser.tsx'
 import { renderMenuButton } from './menu-button.tsx'
-import rowCss from '../src/client/rows/Rows.module.css'
 import { en } from '../src/client/locales.ts'
 
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -31,7 +30,7 @@ const wid = (id: string): WorkspaceId => id as WorkspaceId
 const sid = (id: string): SessionId => id as SessionId
 
 const workspace = (id: string, sessionIds: string[], title = id): WorkspaceView => ({
-  workspaceId: wid(id), path: `/projects/${id}`, title,
+  workspaceId: wid(id), defaultEnvironmentId: `env-${id}` as never, path: `/projects/${id}`, title,
   sessionIds: sessionIds.map(sid), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const workspaceState = (items: readonly WorkspaceView[]): WorkspaceSnapshot => ({
@@ -78,6 +77,9 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     useContextMenuTarget: selector => selector(null),
     useContextMenu: contextMenuHook(),
     useShortcuts: select => select([]),
+    useHeaderActionCount: select => select(0),
+    useSearchRetryMs: select => select(undefined),
+    useSearchRetryMaxMs: select => select(undefined),
     useWorkspaceShortcuts: bindSnapshotSelector(controls.state),
     requestSearch: controls.search,
     requestAddWorkspace: controls.add,
@@ -85,6 +87,7 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     setDirectoryBusy: controls.directoryBusy,
     requestSessionRename: controls.rename,
     wide: true,
+    collapsed: false,
     expandSidebar: vi.fn(),
     useSessions: hook(sessionState([])),
     useSessionStatus: hook(noPendingInteraction),
@@ -98,10 +101,9 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     actions: store.actions,
     startSession: vi.fn(),
     open: vi.fn(),
-    searchSessions: vi.fn(async () => ({ items: [], hasMore: false })),
+    searchSessions: async function* (): AsyncGenerator<{ readonly type: 'done'; readonly hasMore: boolean; readonly available: boolean; readonly complete: boolean }> { yield { type: 'done', hasMore: false, available: true, complete: true } },
     searchResultLimit: 20,
     notifyArchivedNotOpenable: vi.fn(),
-    renameWorkspace: vi.fn(async () => {}),
     deleteWorkspace: vi.fn(async () => {}),
     unarchiveSession: vi.fn(async () => {}),
     insertWorkspaceBefore: vi.fn(async () => {}),
@@ -184,7 +186,7 @@ describe('WorkspaceBrowser folders', () => {
     expect(renderFactorySlot).toHaveBeenCalledWith('contextMenu.button', {
       target: { kind: 'workspace', value: { workspaceId: wid('alpha'), path: '/projects/alpha', displayTitle: 'Alpha' } },
       label: 'Workspace actions for Alpha',
-      className: rowCss.iconButton,
+      size: 'row',
     })
     expect(screen.getByRole('button', { name: 'Workspace actions for Alpha' })).toBeTruthy()
   })

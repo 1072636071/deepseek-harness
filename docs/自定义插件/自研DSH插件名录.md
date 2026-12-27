@@ -2,24 +2,24 @@
 
 本机 DeepSeek Harness 装的自研插件台账：本地目录、git 地址（双上游列两处）、升级 DSH 后的检查步骤。根 [AGENTS.md](../../AGENTS.md) 的约定条目「Locally linked DSH plugins」与 [CODEBUDDY.md](../../CODEBUDDY.md) 约定里的同名条目规定升级后必查本文件第 2 节列出的插件。
 
-数据截至 2026-12-13（宿主 0.3.0-rc.1 复查），取自 `C:\Users\jxc123\.dsh\profiles\web\package.json` 的 `dependencies`、`C:\Users\jxc123\.dsh\profiles\web\node_modules` 下的 junction 目标、各仓 `git remote -v`、npm 发布包的 `npm pack` 解包比对。0.2.2-rc.2 复查的逐台结论见第 7 节，0.2.2-rc.3 复查见第 8 节，0.2.3-alpha.4 复查见第 9 节，0.3.0-alpha.1 复查见第 11 节，0.3.0-rc.1 复查见第 12 节。
+数据截至 2026-12-27（宿主 0.4.0-rc.1 复查），取自 `C:\Users\jxc123\.dsh\profiles\web\package.json` 的 `dependencies`、`C:\Users\jxc123\.dsh\profiles\web\node_modules` 下的 junction 目标、各仓 `git remote -v`、npm 发布包的 `npm pack` 解包比对。0.2.2-rc.2 复查的逐台结论见第 7 节，0.2.2-rc.3 复查见第 8 节，0.2.3-alpha.4 复查见第 9 节，0.3.0-alpha.1 复查见第 11 节，0.3.0-rc.1 复查见第 12 节，0.4.0-rc.1 复查见第 13 节（逐台证据另见 [逐台审查-2026-12-27-rc1.md](./逐台审查-2026-12-27-rc1.md)）。
 
 ## 1. 范围与安装形态
 
 profile 只有 `web` 装了插件（`headless` 的依赖数为 0）。判据：`package.json` 依赖值以 `link:` 开头 = 自研本地直挂（第 2 节）；纯版本号 = npm 装机（第 3 节本队维护的 fork、第 5 节第三方）。
 
-12 个 `link:` 依赖各对应一个指向本地检出的 junction：`node_modules` 顶层 5 个（`dsh-agent-studio`、`dsh-providers-hub`、`dsh-web-ui-jx`、`dsh-prompt-pills`、`win-shell-mcp`），`node_modules\@tdbm\` 作用域下 6 个，`node_modules\@local\` 作用域下 1 个。宿主基线版本（读自本检出的 `packages/*/*/package.json` 与 `vendor/*/package.json`）：`@deepseek-ai/cordis` 4.2.0、`@deepseek-ai/schemastery` 3.20.0、`@deepseek-ai/dsh-*` 0.3.0-rc.1（2026-12-13 合并上游 tag dsh-v0.3.0-rc.1；本机专有的 `dsh-api-workspace-folders`、`dsh-tool-workspace` 同版本号）。profile 的 `node_modules` 下没有 `@deepseek-ai` 作用域（宿主包由检出提供，见 `C:\Users\jxc123\.dsh\profiles\node_modules`），peer 对照要从检出取版本。
+12 个自研 `link:` 依赖各对应一个指向本地检出的 junction：`node_modules` 顶层 5 个（`dsh-agent-studio`、`dsh-providers-hub`、`dsh-web-ui-jx`、`dsh-prompt-pills`、`win-shell-mcp`），`node_modules\@tdbm\` 作用域下 6 个，`node_modules\@local\` 作用域下 1 个；另有宿主自身包的 `@deepseek-ai/dsh-subagent-acp`（`@deepseek-ai\` 作用域下 1 个，link 到本检出 `packages/subagent/subagent-acp`，随宿主版本走，不列入 12 台自研插件）。宿主基线版本（读自本检出的 `packages/*/*/package.json` 与 `vendor/*/package.json`）：`@deepseek-ai/cordis` 4.3.0、`@deepseek-ai/schemastery` 3.21.0、`@deepseek-ai/dsh-*` 0.4.0-rc.1（2026-12-27 合并上游 tag dsh-v0.4.0-rc.1；本机专有的 `dsh-api-workspace-folders`、`dsh-tool-workspace` 同版本号）。profile 的 `node_modules` 下没有 `@deepseek-ai` 作用域（宿主包由检出提供，见 `C:\Users\jxc123\.dsh\profiles\node_modules`），peer 对照要从检出取版本。
 
 ## 2. link: 直挂本地检出（升级后逐台复查）
 
 | 插件 | 本地目录 | git 地址 |
 | --- | --- | --- |
-| `@tdbm/dsh-lingshu-bootstrap` | `E:\work\sp\TencentDB-Agent-Memory\lingshu-bootstrap-plugin` | remote `origin` = <https://cnb.cool/hanjiangxue_xiaoxiao/Agent-Memory.git>（推送目标，四个插件目录都在它的 `main` 上）；只读上游 <https://github.com/Tencent/TencentDB-Agent-Memory>（该仓 README_CN 写作 `TencentCloud/TencentDB-Agent-Memory`，未配 remote，禁止向其推送） |
-| `@tdbm/dsh-session-purge` | `E:\work\sp\TencentDB-Agent-Memory\session-purge-plugin` | 同 `origin`（同一仓的子目录） |
-| `@tdbm/dsh-idle-sensor` | `E:\work\sp\TencentDB-Agent-Memory\idle-dsh-plugin` | 同 `origin` |
-| `@tdbm/dsh-panel` | `E:\work\sp\TencentDB-Agent-Memory\panel-dsh-plugin` | 同 `origin` |
-| `@tdbm/dsh-session-bridge` | `E:\work\sp\TencentDB-Agent-Memory\session-bridge-dsh-plugin` | 同 `origin` |
-| `@tdbm/dsh-workspace` | `E:\work\sp\TencentDB-Agent-Memory\tdbm-dsh-workspace` | 同 `origin` |
+| `@tdbm/dsh-lingshu-bootstrap` | `E:\work\ai-sp\yiye\lingshu-bootstrap-plugin` | remote `origin` = <https://cnb.cool/hanjiangxue_xiaoxiao/yiye.git>（2026-12-27 profile 实见路径；旧 TencentDB-Agent-Memory 路径已拆仓迁移） |
+| `@tdbm/dsh-session-purge` | `E:\work\ai-sp\dsh-plugins\session-purge-plugin` | remote `origin` = <https://cnb.cool/hanjiangxue_xiaoxiao/dsh-plugins.git>（同一仓的子目录） |
+| `@tdbm/dsh-idle-sensor` | `E:\work\ai-sp\dsh-plugins\idle-dsh-plugin` | 同 `origin` |
+| `@tdbm/dsh-panel` | `E:\work\ai-sp\dsh-plugins\panel-dsh-plugin` | 同 `origin` |
+| `@tdbm/dsh-session-bridge` | `E:\work\ai-sp\dsh-plugins\session-bridge-dsh-plugin` | 同 `origin` |
+| `@tdbm/dsh-workspace` | `E:\work\ai-sp\dsh-plugins\tdbm-dsh-workspace` | 同 `origin` |
 | `@local/dsh-token-pulse` | `E:\work\ai-sp\deepseek-harness-codearts\dsh-token-pulse` | 无独立 `.git`；所在 codearts 仓未跟踪该目录（`git status` 记 `?? dsh-token-pulse/`），只在本机存在 |
 | `dsh-agent-studio` | `E:\work\ai-sp\dsh-agent-studio` | remote `team` = <https://cnb.cool/hanjiangxue_xiaoxiao/dsh-agent-team>（`main` 跟踪它）、`origin` = <https://github.com/thissensen/dsh-agent-studio.git>、`cnb` = <https://cnb.cool/hanjiangxue_xiaoxiao/dsh-agent-studio> |
 | `dsh-providers-hub` | `E:\work\ai-sp\deepseek-harness-codearts` | 本仓 <https://cnb.cool/hanjiangxue_xiaoxiao/deepseek-harness-codearts>；上游 remote `origin` = <https://gitee.com/iJetLi/deepseek-harness-codearts>（`master` 跟踪它）。包原名 `dsh-codearts-auth`（0.2.0-rc.11 起改名） |
@@ -27,17 +27,17 @@ profile 只有 `web` 装了插件（`headless` 的依赖数为 0）。判据：`
 | `dsh-prompt-pills` | `E:\work\sp\dsh-web-ui-jx\packages\dsh-prompt-pills` | 同 `dsh-web-ui-jx` 仓的子包（0.3.0 复查时新增，`engines.dsh= >=0.2.2-rc.2`） |
 | `win-shell-mcp` | `E:\work\sp\win-shell-mcp` | remote `origin` 与 `upstream` 同指 <https://cnb.cool/hanjiangxue_xiaoxiao/win-shell-mcp>（同一仓的两个 remote，不是双上游）；第二源 <https://github.com/1072636071/win-shell-mcp> 未配 remote |
 
-TencentDB-Agent-Memory 仓另配 remote `cnb` = <https://cnb.cool/hanjiangxue_xiaoxiao/my-zvec-grep.git>，是 zvec-grep 上游镜像（`mzg/` 子树的来源），不是这六个插件的上游。
+六个 `@tdbm/*` 插件现位于 `E:\work\ai-sp\dsh-plugins`（原 `TencentDB-Agent-Memory` 仓的子目录已拆到独立仓），`lingshu-bootstrap` 在 `E:\work\ai-sp\yiye`；旧 `TencentDB-Agent-Memory\mzg` 子树仍属 zvec-grep 镜像，不是这六个插件的上游。
 
-宿主判定插件兼容性的权威在 `packages/boot/app-boot/src/plugin-compatibility.ts`：manifest 声明 `engines.dsh` 时该范围单独决定、`peerDependencies` 被忽略，否则所有 `@deepseek-ai/dsh` 与 `@deepseek-ai/dsh-*` peer 必须匹配，且预发布版本参与范围匹配（`semver.satisfies(runtimeVersion, range, { includePrerelease: true })`）。本机 11 台里 `dsh-agent-studio`（`engines.dsh= >=0.2.2-rc.2`）、`win-shell-mcp`（`engines.dsh= ^0.2.2-rc.2`）与 `dsh-providers-hub`（`engines.dsh= ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.2 || ^0.2.2-alpha.3 || ^0.2.2-rc.2 || ^0.2.3-0`）声明了 `engines.dsh`，其余八台没有 ⇒ 该三台的 peer 表不参与运行时判定；八台里 `dsh-web-ui-jx` 声明了版本区间、六台 `@tdbm/*` 用 `workspace:` 协议（按宿主运行时版本解析，见下表；判定由 semver 给出，每次升级后重跑第 4 节的对照脚本），`@local/dsh-token-pulse` 不声明任何 `@deepseek-ai/dsh-*` peer（无判定项）。六台 `@tdbm/*` 与 `@local/dsh-token-pulse` 的插件自身逻辑另由各自自带的 `node --test` 判定（2026-11-01 实测：idle 51、lingshu-bootstrap 221、session-purge 80 全过；panel 60 用例 57 过 3 挂——`panel-core.test.js` 的 `clientFunctionBody()` 用 `indexOf('\n    }\n')` 定位函数体，本机 `core.autocrlf=true` 把 client.js 重签出成 CRLF（`git ls-files --eol` = `i/lf w/crlf`）致守卫失配，LF 副本三守卫全过，纯本地行尾问题，与宿主版本无关，修法已拍板（方案 a）：插件目录加 `.gitattributes` 强制 `*.js eol=lf`，client.js 按新规则重签出为 `i/lf w/lf`，npm test 60/60 全过），这些用例不加载宿主实现（session-purge 的 endpoint 用例用 `module.registerHooks` 把 `@deepseek-ai/schemastery` 替成本地 shim），不比对宿主版本。
+宿主判定插件兼容性的权威在 `packages/boot/app-boot/src/plugin-compatibility.ts`：manifest 声明 `engines.dsh` 时该范围单独决定、`peerDependencies` 被忽略，否则所有 `@deepseek-ai/dsh` 与 `@deepseek-ai/dsh-*` peer 必须匹配，且预发布版本参与范围匹配（`semver.satisfies(runtimeVersion, range, { includePrerelease: true })`）。2026-12-27 实见：`dsh-agent-studio`（`engines.dsh= >=0.2.2-rc.2`）、`win-shell-mcp`（`engines.dsh= ^0.2.2-rc.2 \|\| ^0.3.0-alpha.1 \|\| ^0.4.0-alpha.1`，本轮补末段）与 `dsh-prompt-pills`（`engines.dsh= >=0.2.2-rc.2`）声明了 `engines.dsh`，该三台的 peer 表不参与运行时判定；`dsh-providers-hub` 0.3.0-rc.6 已改为无 `engines.dsh`，靠 3 个 dsh peer 判定（均含 `^0.4.0-alpha.1`）；`dsh-web-ui-jx` 靠 9 个 peer 判定（本轮补第三段）；六台 `@tdbm/*` 用 `workspace:` 协议（按宿主运行时版本解析）；`@local/dsh-token-pulse` 不声明任何 `@deepseek-ai/dsh-*` peer（无判定项）。六台 `@tdbm/*` 与 `@local/dsh-token-pulse` 的插件自身逻辑另由各自自带的 `node --test` 判定（2026-12-27 实测：idle 57、lingshu-bootstrap 425、session-purge 109、panel 65、session-bridge 35、workspace 30 全过；token-pulse 无 test 脚本，`node --check` exit 0），这些用例不加载宿主实现，不比对宿主版本。
 
-| 插件 | `engines.dsh`（有则单独决定） | 参与判定的 peer | 对宿主 dsh 0.3.0-rc.1 |
+| 插件 | `engines.dsh`（有则单独决定） | 参与判定的 peer | 对宿主 dsh 0.4.0-rc.1 |
 | --- | --- | --- | --- |
-| `dsh-agent-studio` | `>=0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
-| `win-shell-mcp` | `^0.2.2-rc.2 \|\| ^0.3.0-alpha.1`（本轮补第二段） | 不参与（被 `engines.dsh` 覆盖） | 满足 |
-| `dsh-providers-hub` | `^0.1.2-rc.1 \|\| ^0.1.7-rc.2 \|\| ^0.2.0-rc.1 \|\| ^0.2.1-rc.2 \|\| ^0.2.2-alpha.3 \|\| ^0.2.2-rc.2 \|\| ^0.2.3-0 \|\| ^0.3.0-alpha.1`（本轮补末段） | 不参与（被 `engines.dsh` 覆盖） | 满足 |
+| `dsh-agent-studio` | `>=0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足（判定行 OK，但代码需升，见第 13 节） |
+| `win-shell-mcp` | `^0.2.2-rc.2 \|\| ^0.3.0-alpha.1 \|\| ^0.4.0-alpha.1`（本轮补末段） | 不参与（被 `engines.dsh` 覆盖） | 满足 |
+| `dsh-providers-hub` | 无 | 3 个 `dsh-commands` / `dsh-credentials` / `dsh-llm` peer，末段 `^0.4.0-alpha.1` | 满足 |
 | `dsh-prompt-pills` | `>=0.2.2-rc.2` | 不参与（被 `engines.dsh` 覆盖） | 满足 |
-| `dsh-web-ui-jx` | 无 | 9 个 `dsh-*` 写 `^0.2.3-alpha.4 \|\| ^0.3.0-alpha.1`（本轮补第二段） | 满足 |
+| `dsh-web-ui-jx` | 无 | 9 个 `dsh-*` 写 `^0.2.3-alpha.4 \|\| ^0.3.0-alpha.1 \|\| ^0.4.0-alpha.1`（本轮补第三段）；子包 `dsh-session-bubble` 4 个 peer 同三段 | 满足 |
 | 六台 `@tdbm/*` | 无 | peerDependencies 全写 `workspace:~` / `workspace:*` ⇒ 按宿主运行时版本解析，满足 | 满足 |
 | `@local/dsh-token-pulse` | 无 | 无 `@deepseek-ai/dsh-*` peer，无判定项 | 满足 |
 
@@ -45,18 +45,18 @@ TencentDB-Agent-Memory 仓另配 remote `cnb` = <https://cnb.cool/hanjiangxue_xi
 
 | 插件 | profile 依赖值 | 装机形态 | git |
 | --- | --- | --- | --- |
-| `@liustack/modsearch` | `5.10.12` | npm 真实目录，非 junction | 上游 <https://github.com/liustack/modsearch.git>；本队 fork <https://github.com/1072636071/modsearch-and-more.git>（本地 `E:\work\sp\modsearch-and-more`，其 `package.json` 版本 5.9.0） |
-| `@michengai/dsh-archive-manager` | `1.2.8` | npm 真实目录，非 junction | 上游 <https://github.com/MichengAI/dsh-archive-manager.git>；本队镜像 <https://cnb.cool/hanjiangxue_xiaoxiao/dsh-archive-manager>（本地 `E:\work\ai-sp\dsh-archive-manager`，其 `package.json` 版本 1.0.18） |
+| `@liustack/modsearch` | `5.10.17` | npm 真实目录，非 junction | 上游 <https://github.com/liustack/modsearch.git>；本队 fork <https://github.com/1072636071/modsearch-and-more.git>（本地 `E:\work\sp\modsearch-and-more`，其 `package.json` 版本 5.9.0） |
+| `@michengai/dsh-archive-manager` | `1.6.0` | npm 真实目录，非 junction | 上游 <https://github.com/MichengAI/dsh-archive-manager.git>；本队镜像 <https://cnb.cool/hanjiangxue_xiaoxiao/dsh-archive-manager>（本地 `E:\work\ai-sp\dsh-archive-manager`，其 `package.json` 版本 1.0.18） |
 
 这两台的运行副本在 profile 里，改本地克隆不影响运行；升级 = 写新版本号重装，会覆盖 profile 内的手工改动。
 
-`@michengai/dsh-archive-manager` 现在装的是 1.2.8：`lib\projcache.js` 的 SHA256 = `817DA89DBBB90E2528F263681C4453CCDC9A9A07156C94CAB6629DC26A67AE18`（2026-11-16 实测），与旧记录里 1.1.18 / 1.1.20 发布包的同文件哈希一致，`mergeWouldChange`、`importPreviousProjectionCache` 两个符号在该副本里都不存在 ⇒ 旧记录描述的「运行副本被手工改过」已不适用于当前安装；重装或降级前仍先备份该文件。
+`@michengai/dsh-archive-manager` 现装 1.6.0（2026-12-27 复核；旧记录里的 1.2.8 `lib\projcache.js` SHA256 已随升级失效，重装或降级前仍先备份该文件）。
 
 ## 4. 升级 DSH 后的检查步骤
 
 前置条件：本机存在 `~/.dsh/profiles/web`（该 profile 不存在时本节整节跳过）。「升级 DSH」指本检出 `E:\work\sp\deepseek-harness` 更新到新宿主版本（该检出双上游：`origin` <https://github.com/1072636071/deepseek-harness.git>、`upstream` <https://github.com/deepseek-ai/deepseek-harness.git>）。
 
-1. 记新基线：读本检出 `packages` 与 `vendor` 下各包的 `package.json` 版本（宿主基线三件：`cordis`、`schemastery`、`dsh-llm`），与第 2 节 peer 表逐行对照。通过判据：第 2 节表里每个有判定项的行都仍成立；某行不成立时记录为待决项交人工裁决，不在本仓擅自改插件的 `peerDependencies`。
+1. 记新基线：读本检出 `packages` 与 `vendor` 下各包的 `package.json` 版本（宿主基线三件：`@deepseek-ai/cordis`、`@deepseek-ai/schemastery`、`dsh-llm`），与第 2 节 peer 表逐行对照。通过判据：第 2 节表里每个有判定项的行都仍成立；某行不成立时记录为待决项交人工裁决，不在本仓擅自改插件的 `peerDependencies`。
 2. 逐台构建与自测：`dsh-agent-studio`（`pnpm build` + `pnpm test`）、`dsh-providers-hub`（`pnpm build:all` + `pnpm test`；其 `build` 只做 tsc，client 半区由 `build:all` 产 `lib/client/jet-hub.js`）、`dsh-web-ui-jx`（`pnpm build` + `pnpm test`；其 `build` 已串起 host 与 client 两半区，无 `build:all`）、`win-shell-mcp`（`pnpm build` 后另跑 `npm run build:native` 重建 napi 原生绑定，`native\*.node` 不入库）+ 六台 `@tdbm/*` 与 `@local/dsh-token-pulse`（无构建步骤，`package.json` 只有 `test`，在其目录跑 `npm test`）。判据：退出码 0。
 3. 重启进程：停掉 `dsh web` 再起（页面刷新不够，`dsh` 没有 reload 子命令）。判据：插件产物文件（`lib` 或 `dist` 下的文件；`dsh-agent-studio` 的 client 半区在 `client` 与 `client\parts`；六台 `@tdbm/*` 与 `dsh-token-pulse` 是包根的 `*.js`）的修改时间早于新进程启动时间。
 4. 核对挂载：`pnpm dsh --profile web --dump-config` 里每台插件的行都存在，宿主 stderr 无 `warning: N entry/entries did not activate`。`link:` 插件的启用状态以 `C:\Users\jxc123\.dsh\profiles\web\cordis.patch.yml` 现值为准（本轮实测：`tdbm-panel`、`browserskill` 两条按 id 关闭；`tdbm-session-bridge`、`tdbm-workspace` 等走 id 覆盖或 insert 行），关闭的不在「已挂载」之列。
@@ -91,7 +91,7 @@ for (const file of [...walk(join(checkout, 'packages'), 2), ...walk(join(checkou
   if (pkg.name && !host.has(pkg.name)) host.set(pkg.name, pkg.version)
 }
 
-const runtime = '0.3.0-alpha.1'   // 宿主运行时版本，取 packages/boot/app-boot/package.json 的 version
+const runtime = JSON.parse(readFileSync(join(checkout, 'packages/boot/app-boot/package.json'), 'utf8')).version
 const satisfies = (version, range) => semver.satisfies(version, range, { includePrerelease: true })
 
 const profile = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8'))
@@ -115,7 +115,7 @@ for (const [name, spec] of Object.entries(profile.dependencies ?? {})) {
 
 ## 5. 非自研插件（不在核对范围，只登记来源）
 
-`dsh-mcp-connector` 0.2.95 <https://github.com/duhu2000/dsh-mcp-connector.git>；`@wxg-prc-cpg/browser-skill-dsh-plugin` 0.4.2 <https://github.com/Tencent/BrowserSkill.git>；`dshmarket` 1.73.20 <https://github.com/dsh-market/dsh-market.git>；`dsh-context` 0.85.1 <https://github.com/bowenliang123/dsh-context.git>；`@furongjun1999/dsh-memory` 0.9.23 <https://github.com/FuRongJun-1999/dsh-memory.git>（装在 dependencies 但未进 `dsh.profile.bundles` ⇒ 宿主不加载；profile patch 2026-10-28 的记录说旧的 `disabled: true` 指向空目标每次启动报 not found，已清理；要恢复须先加进 bundles）。这几台升级只改 profile 版本号。
+`dsh-mcp-connector` 0.2.125 <https://github.com/duhu2000/dsh-mcp-connector.git>；`@wxg-prc-cpg/browser-skill-dsh-plugin` 0.4.2 <https://github.com/Tencent/BrowserSkill.git>；`dshmarket` 1.87.1 <https://github.com/dsh-market/dsh-market.git>；`dsh-context` 0.94.0 <https://github.com/bowenliang123/dsh-context.git>；`@furongjun1999/dsh-memory` 0.9.23 <https://github.com/FuRongJun-1999/dsh-memory.git>（装在 dependencies 但未进 `dsh.profile.bundles` ⇒ 宿主不加载；profile patch 2026-10-28 的记录说旧的 `disabled: true` 指向空目标每次启动报 not found，已清理；要恢复须先加进 bundles）。这几台升级只改 profile 版本号。
 
 ## 6. 本机存在但未装
 
@@ -155,7 +155,7 @@ for (const [name, spec] of Object.entries(profile.dependencies ?? {})) {
 
 | 检查 | 结果 |
 | --- | --- |
-| 第 4 节步骤 1（基线 + peer 表） | 宿主基线 `cordis` 4.1.0 / `schemastery` 3.19.0 / `dsh-*` 0.2.2-rc.3；按第 4 节脚本实跑 11 台 link 插件，判定行全 `OK`（`dsh-providers-hub` 已自带 `engines.dsh`，其 peer 表不参与判定） |
+| 第 4 节步骤 1（基线 + peer 表） | 宿主基线 `@deepseek-ai/cordis` 4.1.0 / `@deepseek-ai/schemastery` 3.19.0 / `dsh-*` 0.2.2-rc.3；按第 4 节脚本实跑 11 台 link 插件，判定行全 `OK`（`dsh-providers-hub` 已自带 `engines.dsh`，其 peer 表不参与判定） |
 | 第 4 节步骤 2（逐台构建与自测） | 本轮未跑：rc.3 对插件可见面只增不减，且这些用例不加载宿主实现（第 2 节末段）；需要时按步骤 2 原样补跑 |
 | 第 4 节步骤 3/4/5（重启、挂载、新会话） | 本轮未执行：属运行时操作，且宿主侧本机尚未产出 tsdown 运行时产物（7.2 末条），需在可正常 `pnpm run build` 的终端完成后再做 |
 
@@ -169,7 +169,7 @@ for (const [name, spec] of Object.entries(profile.dependencies ?? {})) {
 
 | 检查 | 结果 |
 | --- | --- |
-| 第 4 节步骤 1（基线 + peer 表） | 宿主基线 `cordis` 4.2.0-alpha.3 / `schemastery` 3.20.0-alpha.3 / `dsh-*` 0.2.3-alpha.4；按第 4 节脚本实跑 11 台 link 插件，判定行全 `OK`（第 2 节 peer 表已按本轮实见更新） |
+| 第 4 节步骤 1（基线 + peer 表） | 宿主基线 `@deepseek-ai/cordis` 4.2.0-alpha.3 / `@deepseek-ai/schemastery` 3.20.0-alpha.3 / `dsh-*` 0.2.3-alpha.4；按第 4 节脚本实跑 11 台 link 插件，判定行全 `OK`（第 2 节 peer 表已按本轮实见更新） |
 | 第 4 节步骤 2（逐台构建与自测） | 已对 `dsh-agent-studio` 实跑（本轮唯一需要改代码的插件）：`pnpm build` 三半区全绿，`pnpm test` 132 个测试文件里 94 个通过、38 个失败，根因是测试基建仍在用宿主 0.2.3 已删的 `Session.create`（见下方「插件侧待办 3」） |
 | 第 4 节步骤 3/4/5（重启、挂载、新会话） | 已执行：`pnpm run build:artifacts` 8 道 gate 全绿（224s），`dsh --profile web --port 7099` 起服务后 12 台插件全部挂载、零 `did not activate` 告警；HTTP 404/401 之前的入口响应正常 |
 | 插件侧待办 | 两条，见下 |
@@ -326,7 +326,7 @@ ui-workspace-archive-manager (@michengai/dsh-archive-manager): pending (waiting 
 | `pnpm run build:check` | **2/2 绿，240.84s** |
 | `pnpm run doc-sync` | 首轮 43 绿 1 红：仅 `capability-seams` 的配对哈希（rewind 行两侧同删）失配；`--write` 重录后 1632 组配对全一致。补完第 12 节后可复跑 **44/44 全绿**（382s） |
 | `pnpm run test`（全量） | **不作为判据**：214 个文件 / 1278 条失败，抽样原因是本机环境（`symlink` EPERM、`rmdir` EBUSY、真实 Git/SSH 用例无网络、5s 超时在慢机必挂）与实验包陈旧 `lib/`（`transform-corpus` 的 unexpected baseline），与 rc.1 无关 |
-| 定向用例（rc.1 触及面） | `packages/experimental/cua`、`cua-animations`、`client/ui-session`、`ui-session-panel`、`ui-subagent`、`experimental/app-cast`、`boot/plugin-manager`、`util/official-bundles` 共 **2327 过 / 6 挂**：5 条属环境（3 条真实 Git/SSH 安装、1 条 `symlink` EPERM、1 条 5s 超时用例放宽到 60s 后通过 13.9s），1 条属本机 fork 既有偏离（见 12.4） |
+| 定向用例（rc.1 触及面） | `packages/computer-use/cua`（已从 experimental 迁走）、`cua-animations`、`client/ui-session`、`ui-session-panel`、`ui-subagent`、`experimental/app-cast`、`boot/plugin-manager`、`util/official-bundles` 共 **2327 过 / 6 挂**：5 条属环境（3 条真实 Git/SSH 安装、1 条 `symlink` EPERM、1 条 5s 超时用例放宽到 60s 后通过 13.9s），1 条属本机 fork 既有偏离（见 12.4） |
 
 ### 12.3 插件兼容核查（12 台 link + npm 装机）
 
@@ -349,3 +349,63 @@ npm 装机的三台仍不兼容，需要豁免延续：
 3. 本机没有在跑的 `dsh web`（3080/7099 均无监听），因此无需重启；下次启动即是 rc.1。
 4. `cua-animations` 的原生动画仍缺 .NET SDK，Computer Use 不画窗口边框与指针。
 5. 跑完 `pnpm run test` 后工作区里的 `CODEBUDDY.md` 一度消失（`git status` 记 ` D`，提交前工作区是干净的），已用 `git checkout -- CODEBUDDY.md` 复原；哪个用例清掉了它没有定位到，下次全量跑测试后顺手 `git status` 看一眼。
+
+## 13. 0.4.0-rc.1 复查结论（2026-12-27）
+
+宿主从 0.3.0-rc.1 升到 0.4.0-rc.1（tag [`dsh-v0.4.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1)）。相对 0.3.0-rc.1 的 merge-base：上游 1302 个提交、本机 113 个提交；合并冲突集中在 `ui-workspace`（树/搜索/拖拽/本地文件夹分组/读状态恢复）、`ui-conversation`、工具描述与 `@deepseek-ai/dsh-agent-tool-presentation` 移除、`workspace` 多目录环境 API、`api/session-controller` 投影与搜索、生成文档与 `pnpm-lock.yaml`。逐台插件证据见 [逐台审查-2026-12-27-rc1.md](./逐台审查-2026-12-27-rc1.md)。
+
+### 13.1 合并与本地 fork 裁决
+
+- 上游删除项照收：`packages/workflow` 全组、`packages/experimental/tool-ralph`、`@deepseek-ai/dsh-agent-tool-presentation`、`docs/event-producer-consumer.*`、`docs/module-graph.*` 及旧快照/旧 archived notes；本机 fork 保留 `workspace-folders`、`tool-workspace`、`sessionTurnOutcome` 投影、自定义侧栏文件夹分组/水位线/near-half 拖拽镜像语义与紧凑工具描述。
+- `packages/api/workspace-folders`、`packages/workspace/tool-workspace` 升到 `0.4.0-rc.1`；`tool-workspace` 测试基建补 `@deepseek-ai/dsh-session-data-persisted`、`@deepseek-ai/dsh-session-projection` devDependencies，loader-composition 与 `session-controller` 的投影期望同步本地 `sessionTurnOutcome` 键。
+- 生成物取上游后重生成：`docs/config-catalog.*`、`docs/persistence-catalog.*`、`docs/persistence-schema.json`、`docs/tool-catalog.*`、`docs/capability-seams.*`、`docs/subsystems/slots.*`、`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` 等；用 `verify-translation-pairing --write` 重录 12 组配对（含 `docs/tool-catalog.zh.md` 的 bash/subagent/send_message 三处中文同步）。
+- 清理磁盘上被删包与历史构建污染：删除 33 个只剩 `lib/`/`node_modules/` 的旧包残留目录（如 `packages/experimental/tool-exec-host`、`packages/experimental/cua` 旧目录）以及 20 个被误跟踪在 `src/` 的编译产物（`packages/subprocess/subprocess/src/*.js|d.ts|map`、`packages/util/http-proxy/src/*.js|d.ts|map`）；删除后重建 `docs/config-catalog.*` 与 `packages/preset/agent-preset/skills/dsh-doc/references/packages.md`。`scripts/gen-cordis-catalog.ts` 的 `workspace/sessions-archived` 豁免行按本地事件补回；`scripts/rescope-vendor.ts` 给上游新增的 `packages/experimental/liveshare/tests/preset-surface.spec.ts` 补 `cordis` 预设名豁免。
+- `ui-workspace` 恢复上游 0.4.0 的会话读状态（mark read/unread）、recent views（`recentViewLimit`）、`archiveAllSessions` 与 `workspace/sessions-archived`，并按本地 near-half 拖拽语义调整上游新增拖拽测试的期望（本地原有用例见 `tests/session-drag-near-half.client.spec.tsx`、`tests/workspace-drag-near-half.client.spec.tsx`）。
+
+### 13.2 宿主侧验证
+
+| 步骤 | 结果 |
+| --- | --- |
+| 安装 | 合并后 `pnpm install --offline` exit 0（补完本地包 devDeps 后更新 lockfile importers）；Node 前置 `D:\Program Files\nodejs`（v24.24.0） |
+| `pnpm run typecheck` | **5/5 绿**（Host Typert、host 编译面、client 编译面、host 聚合、client 聚合）；收尾修完编译产物/导出后再跑 `typecheck` 仍 5/5 绿（120.71s） |
+| `pnpm run build:artifacts` | **8 通过 / 1 失败**：唯一失败为 Computer Use helper（`cua-windows` 的 `dotnet publish`，本机无 .NET SDK，exit 2147516561），属环境项；Host/Client/Web/Desktop 等 8 道 gate 全绿（收尾改动后二次实跑 93.05s，同为 8 通过 / 1 失败） |
+| `pnpm run build:check` | **2/2 绿**（host/client aggregate check；二次 build 之后复跑仍全绿） |
+| `pnpm run doc-sync` | **43/43 全绿**（含 documentation build、repository references、package README 限制与配对检查；收尾后复跑 43 绿，96.30s） |
+| `pnpm run lint` | 首轮 69 errors（仅 `ui-workspace` 合并触及的 3 个文件），修后全量复跑 **exit 0** |
+| `pnpm run hygiene` | **32/36 绿**（2026-12-27 收尾后复跑）：已修 `constraints`、`vendor rescope`、`package dependencies`、`plugin entry exports`、`silent catches`、`typed errors`、`bucketed CSS selectors`、`valid colon-joined Cordis service keys`、`no new nested conditionals`、`no new deprecated API uses` 等；剩余 4 项全部是既有/环境项：`node-next types` 与 `Client package consumer types` 在本机 `symlink` EPERM、`Cordis config` 的 `apps/cli/tests/profiles/acp/cordis.yml` 是未 checkout 成 symlink 的文本占位（Windows core.symlinks=false）、`Cordis Context isolation` 的上游 `webworker-runtime/src/client/client.d.ts` 导入 `dsh-host-webserver` 旧入口 |
+| 定向单测 | `packages/client/ui-workspace/tests`：25 文件 / 720 测试全过；`packages/workspace/tool-workspace/tests`：2 文件 / 9 测试全过；`session-projections.host.spec` + `session-search.host.spec`：39 测试全过；收尾后再跑 `workspace-folders` 9 + `running-status` 7 + `rows.client.spec` 95 全过 |
+| 已知平台项 | `session-controller` 的 3 条 Windows symlink 用例因无 symlink 权限 EPERM（`media-references` 1 条、`session-presets` 2 条），与本轮合并无关 |
+
+### 13.3 插件兼容核查与 peer 基线表
+
+按第 4 节脚本实跑（运行时 `0.4.0-rc.1`）：12 台 link 插件中，`dsh-web-ui-jx`（9 个根 peer + 子包 `dsh-session-bubble` 4 个 peer）与 `win-shell-mcp`（`engines.dsh`）改前 FAIL，已按本轮处置补 `|| ^0.4.0-alpha.1`；`dsh-providers-hub` 0.3.0-rc.6 的 3 个 peer 已含 `^0.4.0-alpha.1`，其余 9 台判定行 OK。清单改动只在插件仓工作区，**未提交**。
+
+代码级复查结论（详见 [逐台审查-2026-12-27-rc1.md](./逐台审查-2026-12-27-rc1.md)）：
+
+- **`dsh-agent-studio` 必须升代码（P0）**：0.4.0 删除了 `Workspace.path` / `Workspace.status()` 与工具服务 `view()` / `presentAs()`；插件 `src/host/groups/*`、`ops/*` 多处读取 `workspace.path`，`api.ts` / `observe.ts` / `apply.ts` 仍调旧工具 API，测试也直接调 `tools.view()`。另有 React 18 devDeps 未迁 19 的既有 P1。
+- **`win-shell-mcp` 必须升代码/预设（P0）**：`presets/wshell-batch.patch.yml:238-249` 仍引用 0.4.0 已删除的 `@deepseek-ai/dsh-workflow-ptc`、`@deepseek-ai/dsh-tool-workflow`、`@deepseek-ai/dsh-tool-ralph`，`tests/presets/modes.test.ts` 仍断言 `workflow-ptc` 行。
+- **`dsh-providers-hub`**：生产 `src/` 无删除 API 命中；仅 `tests/unit/loop-recovery-reentry.spec.ts` 仍用旧 `agentLoop.create` 与 `tool-executor-native` 路径，记 P2 测试夹具迁移。
+- **`dsh-web-ui-jx`**：源码仍用旧点号子服务键 `uiSession.sessionStatus`（0.4.0 Cordis 仍兼容旧键，后续破坏版本会移除），记 P1 迁移到 `uiSession:sessionStatus`；`sessionQuery.readSession` 在 0.4.0 仍存在。
+- **六台 `@tdbm/*` + `dsh-prompt-pills` + `dsh-token-pulse`**：未命中删除 API，判定行 OK；实跑 `npm test` 全过（idle 57、lingshu 425、session-purge 109、panel 65、session-bridge 35、workspace 30），token-pulse `node --check` exit 0。
+
+npm 装机插件（当前版本对 0.4.0-rc.1）：
+
+| 插件 | 现行 | 判定 / 处置 | 后续可选 |
+| --- | --- | --- | --- |
+| `@michengai/dsh-archive-manager` | 1.6.0 | FAIL；`compatibility.json` 追加 `0.4.0-rc.1` | 最新 1.12.1 已声明 `>=0.2.2-rc.1 <0.5.0-0`，升级后可删豁免 |
+| `dshmarket` | 1.87.1 | FAIL；同上 | 最新 1.89.1 peer 已含 `^0.4.0-alpha.1` |
+| `dsh-mcp-connector` | 0.2.125 | FAIL；同上 | 最新 0.2.136 peer 已含 `>=0.4.0-alpha.1 <0.5.0-0` |
+| `@wxg-prc-cpg/browser-skill-dsh-plugin` | 0.4.2 | FAIL（5 个 dsh peer 仍停在 `^0.1.5-rc.3 \|\| ^0.2.0-rc.1`，未在旧豁免中） | 最新 0.7.1 无 dsh peer，建议升级；未擅自新增豁免 |
+| `dsh-context` | 0.94.0 | OK（`>=0.2.3-alpha.4` 覆盖 0.4.0-rc.1） | 最新 0.100.1 已含 0.4 段 |
+| `@liustack/modsearch` | 5.10.17 | OK（无 dsh peer） | 最新 5.10.19 |
+| `@furongjun1999/dsh-memory` | 0.9.23 | OK（peer `>=0.1.0-rc.6`）；不在 bundles 不加载 | 不动 |
+
+`C:\Users\jxc123\.dsh\profiles\web\compatibility.json` 已把三台旧豁免的数组追加 `"0.4.0-rc.1"`（改前备份 `compatibility.json.bak-2026-12-27-rc1`）。
+
+### 13.4 本轮遗留
+
+1. **自研插件待升**：`dsh-agent-studio`（`Workspace.path/status`、`tools.view/presentAs`、React 19）与 `win-shell-mcp`（删除 workflow/ralph 预设行并同步测试）需另开代码升级；本轮只改了两台的清单区间。
+2. **npm 插件可升级**：四台旧版本靠精确豁免或暂不加载运行，兼容新版已在 npm 发布（见 13.3 表）；必要时按 profile 依赖版本号升级并删除对应豁免。
+3. **重启才生效**：本机升级前启动的 `dsh web` 进程仍是旧宿主代码；重启后才会加载 0.4.0-rc.1 与插件清单变更（是否重启由用户决定，未擅自停止进程）。
+4. **cua helper**：本机缺 .NET SDK，`build:artifacts` 的 Computer Use helper gate 仍失败，属环境项。
+5. **stash**：`stash@{0}` 保存升级前分支 `ticket/05-04-docs-real-composition` 的 storage-json WIP（4 文件），未弹出。

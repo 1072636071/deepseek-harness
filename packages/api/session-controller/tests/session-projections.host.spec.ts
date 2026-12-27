@@ -61,7 +61,7 @@ function page(
   remote: TestSessionRemote,
   request: { sessionId: SessionId; throughSeq: number; beforeSeq?: number; maxMessages?: number },
 ) {
-  return remote.page({
+  return remote.events({
     address: { kind: 'session', sessionId: request.sessionId },
     throughSeq: request.throughSeq,
     ...(request.beforeSeq === undefined ? {} : { beforeSeq: request.beforeSeq }),
@@ -871,6 +871,7 @@ describe('Session control projection frames', () => {
           { key: 'test/last-user', val: { text: 'm0' } },
           { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
           { key: 'conversationContinuation', val: null },
+          { key: 'sessionTurnOutcome', val: { lastTurnEnd: null } },
           { key: 'imageLimits', val: ctx.attachments.imageLimits },
         ],
       },
@@ -915,6 +916,7 @@ describe('Session control projection frames', () => {
           { key: 'test/last-user', val: { text: 'm0' } },
           { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
           { key: 'conversationContinuation', val: null },
+          { key: 'sessionTurnOutcome', val: { lastTurnEnd: null } },
           { key: 'imageLimits', val: ctx.attachments.imageLimits },
         ],
       },

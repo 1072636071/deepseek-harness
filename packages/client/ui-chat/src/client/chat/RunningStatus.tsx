@@ -40,9 +40,12 @@ export const RunningStatus = memo(function RunningStatus({ startTime, paused, ho
   }, [startTime, paused, holding])
   const duration = startTime === undefined ? undefined
     : formatRunDuration(Math.max(1000, now - startTime), t).map(part => part.text).join('')
-  const label = duration === undefined ? t('chat.deepDiving')
-    : phrase === undefined ? t('chat.deepDivingFor', { duration })
+  let label = t('chat.deepDiving')
+  if (duration !== undefined) {
+    label = phrase === undefined
+      ? t('chat.deepDivingFor', { duration })
       : t('chat.deepDivingPhraseFor', { phrase, duration })
+  }
   return (
     <div className={css.running} data-chat-running data-holding={holding ? '' : undefined} aria-hidden={holding || undefined}>
       {holding ? null : (

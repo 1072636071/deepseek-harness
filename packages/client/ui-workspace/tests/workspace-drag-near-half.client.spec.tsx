@@ -21,7 +21,7 @@ const wid = (id: string): WorkspaceId => id as WorkspaceId
 const emptySessions: SessionListState = { ids: [], byId: {}, phase: 'ready', projectionsBySession: {} }
 const noPendingInteraction: SessionStatusSnapshot = new Map()
 const workspace = (id: string): WorkspaceView => ({
-  workspaceId: wid(id), path: `/projects/${id}`, title: id, sessionIds: [],
+  workspaceId: wid(id), defaultEnvironmentId: `env-${id}` as never, path: `/projects/${id}`, title: id, sessionIds: [],
   createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const workspaceState = (items: readonly WorkspaceView[]): WorkspaceSnapshot => ({
@@ -67,6 +67,9 @@ function mountBrowser(options: { folderMode?: boolean } = {}) {
   const members: readonly WorkspaceView[] = [workspace('a'), workspace('b'), workspace('c'), workspace('d')]
   const props: WorkspaceBrowserProps = {
     useShortcuts: select => select([]),
+    useHeaderActionCount: select => select(0),
+    useSearchRetryMs: select => select(undefined),
+    useSearchRetryMaxMs: select => select(undefined),
     useWorkspaceShortcuts: bindSnapshotSelector(controls.state),
     requestSearch: controls.search,
     requestAddWorkspace: controls.add,
@@ -74,6 +77,7 @@ function mountBrowser(options: { folderMode?: boolean } = {}) {
     setDirectoryBusy: controls.directoryBusy,
     requestSessionRename: controls.rename,
     wide: true,
+    collapsed: false,
     expandSidebar: vi.fn(),
     useSessions: hook(emptySessions),
     useSessionStatus: hook(noPendingInteraction),
@@ -91,10 +95,9 @@ function mountBrowser(options: { folderMode?: boolean } = {}) {
     useContextMenu: contextMenuHook(),
     startSession: vi.fn(),
     open: vi.fn(),
-    searchSessions: vi.fn(async () => ({ items: [], hasMore: false })),
+    searchSessions: async function* (): AsyncGenerator<{ readonly type: 'done'; readonly hasMore: boolean; readonly available: boolean; readonly complete: boolean }> { yield { type: 'done', hasMore: false, available: true, complete: true } },
     searchResultLimit: 20,
     notifyArchivedNotOpenable: vi.fn(),
-    renameWorkspace: vi.fn(async () => {}),
     deleteWorkspace: vi.fn(async () => {}),
     unarchiveSession: vi.fn(async () => {}),
     insertWorkspaceBefore,
