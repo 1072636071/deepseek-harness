@@ -233,13 +233,17 @@ describe('ApiSession creation', () => {
     })
   })
 
-  it('surfaces directory creation failure', async () => {
+  it('surfaces directory creation failure as an unavailable project directory', async () => {
     const { agents } = await harness()
     const parent = mkdtempSync(join(tmpdir(), 'dsh-session-controller-file-'))
     tempDirs.push(parent)
     const file = join(parent, 'file')
     writeFileSync(file, 'not a directory')
-    await expect(agents.createSession({ cwd: join(file, 'child'), reusable: () => true }))
-      .rejects.toThrow('failed to ensure project directory')
+    const cwd = join(file, 'child')
+    await expect(agents.createSession({ cwd, reusable: () => true })).rejects.toMatchObject({
+      code: 'session/cwd-unavailable',
+      message: expect.stringContaining(`cannot open project directory "${cwd}"`) as string,
+      details: { cwd, reason: expect.any(String) as string },
+    })
   })
 })

@@ -440,7 +440,17 @@ export class ApiSessionAgentController {
     try {
       await mkdir(cwd, { recursive: true })
     } catch (error: unknown) {
-      throw new Error(`failed to ensure project directory "${cwd}": ${String(error)}`, { cause: error })
+      const reason = errorCodeOf(error)
+      const cause = reason === 'ENOENT'
+        ? 'the drive or a parent directory does not exist. Check that the drive is connected, then retry (ENOENT)'
+        : reason === 'EACCES' || reason === 'EPERM'
+          ? 'permission denied (EACCES)'
+          : reason === 'ENOTDIR'
+            ? 'a parent path segment is not a directory (ENOTDIR)'
+            : reason === 'EEXIST'
+              ? 'a file already exists at that path (EEXIST)'
+              : error instanceof Error ? error.message : String(error)
+      throw new RemoteError('session/cwd-unavailable', `cannot open project directory "${cwd}": ${cause}`, { cwd, reason: reason ?? 'UNKNOWN' }, { cause: error })
     }
     return (await this.ctx.agents.create({
       sessionId,
@@ -492,4 +502,10 @@ export class ApiSessionAgentController {
     }
     return observation.projections.values.agentPreset ?? undefined
   }
+}
+
+/** The errno code carried by a filesystem failure, or `undefined` for any other thrown value. */
+function errorCodeOf(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined
+  return typeof error.code === 'string' ? error.code : undefined
 }

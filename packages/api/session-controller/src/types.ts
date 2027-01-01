@@ -156,6 +156,11 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
       readonly requestedCwd: string
       readonly existingCwd?: string
     }
+    /** The requested project directory could not be created or opened; retry once the path, drive, or permissions are available. */
+    'session/cwd-unavailable': {
+      readonly cwd: string
+      readonly reason: string
+    }
     'session/projections-unavailable': Record<string, never>
     'session/writer-held': { readonly sessionId: SessionId }
     'session/agent-busy': { readonly reason: string }
