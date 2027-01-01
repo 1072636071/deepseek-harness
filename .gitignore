@@ -61,6 +61,7 @@ packages/experimental/webworker-runtime/src/**/*.d.ts.map
 # Local agent scratch: work product and local memory, never maintained references
 .scratch/
 .workbuddy/
+.memory/
 
 # Generated company-signed CUA release record.
 /packages/computer-use/cua-macos/cua-helper.json
