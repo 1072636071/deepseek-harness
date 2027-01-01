@@ -46,7 +46,8 @@ describe('WorkspaceBrowser.module.css list', () => {
   const list = declarations('.list')
 
   // The scroll-state rule repeats the expanded list-area selector, so ordinary rules are read before it.
-  const [ordinaryCss = '', scrollStateCss = ''] = css.split('@container scroll-state(scrollable: bottom)')
+  const [ordinaryCss = ''] = css.split('@container scroll-state(scrollable: bottom)')
+  const scrollStateGate = /@media ([^{]+) \{\n\s*$/.exec(ordinaryCss)?.[1]
   const expandedListArea = declarationsFrom(ordinaryCss, '.root:not(.rail) .listArea')
 
   it('scrolls the expanded list area as the section\'s own scroller while rows keep natural height', () => {
@@ -69,9 +70,13 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(declarations('.list::-webkit-scrollbar')).toBeUndefined()
   })
 
-  it('leaves user scrolling to the sidebar viewport until it reaches its end', () => {
-    const block = /^ \{([\s\S]*?)\n\}/.exec(scrollStateCss)?.[1] ?? ''
-    expect(declarationsFrom(block, '.root:not(.rail) .listArea')?.get('overflow-y')).toBe('hidden')
+  it('leaves native scrolling to the sidebar viewport on fine pointers only', () => {
+    // Touch drags latch to the scroller they start in and stop there, so a
+    // touch-only device keeps the list scrollable instead of handing the gesture over.
+    expect(scrollStateGate).toBe('(any-pointer: fine)')
+    const gate = css.slice(css.indexOf('@media (any-pointer: fine)'))
+    const inner = gate.slice(gate.indexOf('@container scroll-state(scrollable: bottom)'))
+    expect(declarationsFrom(inner, '.root:not(.rail) .listArea')?.get('overflow-y')).toBe('hidden')
   })
 
   it('keeps the expanded section at most one viewport tall, and exactly that tall while searching', () => {

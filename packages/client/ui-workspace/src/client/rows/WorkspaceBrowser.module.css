@@ -406,11 +406,15 @@
   scrollbar-gutter: stable;
 }
 
-/* While the sidebar viewport can still scroll down, the seat does not take user
-   scrolling, so touch and native scrolling move the navigation away first. */
-@container scroll-state(scrollable: bottom) {
-  .root:not(.rail) .listArea {
-    overflow-y: hidden;
+/* While the sidebar viewport can still scroll down, the seat does not take native
+   scrolling, so wheel and trackpad input move the navigation away first. Touch input
+   latches a drag on the scroller it starts in and stops where that scroller ends, so
+   without a fine pointer the seat stays scrollable and takes the rows first. */
+@media (any-pointer: fine) {
+  @container scroll-state(scrollable: bottom) {
+    .root:not(.rail) .listArea {
+      overflow-y: hidden;
+    }
   }
 }
 
